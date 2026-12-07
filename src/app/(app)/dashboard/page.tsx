@@ -1,0 +1,190 @@
+import Link from "next/link";
+import { getAppContext, hideDemo } from "@/lib/context";
+import { addDays, dateTime, money, monthRange, shortDate, todayISO } from "@/lib/format";
+import { monthlyRecurringIncome, summarizeLedger } from "@/lib/finance";
+import { OPEN_STATUSES, priorityLabel, workStatusLabel } from "@/lib/labels";
+import { NAV } from "@/lib/nav";
+import type { ActivityRow, Brand, LedgerEntry, Project, RecurringItem, Task } from "@/lib/types";
+import { Badge, Card, DemoTag, Empty, ErrorNote, PageHeader, Stat, WsTag } from "@/components/ui";
+
+export const metadata = { title: "CEO Dashboard" };
+
+const PRIORITY_RANK = { urgent: 0, high: 1, medium: 2, low: 3 } as const;
+
+export default async function Dashboard() {
+  const ctx = await getAppContext();
+  const { supabase, scopeIds, demoMode, wsById, scopedWorkspace, workspaces } = ctx;
+  const today = todayISO();
+  const month = monthRange(today);
+  const demo = <Q,>(q: Q) => hideDemo(q, demoMode);
+
+  const projectsQ = demo(supabase.from("projects").select("*")
+    .in("workspace_id", scopeIds).in("status", OPEN_STATUSES));
+  const tasksQ = demo(supabase.from("tasks").select("*")
+    .in("workspace_id", scopeIds).in("status", OPEN_STATUSES)).order("due_date", { ascending: true, nullsFirst: false }).limit(200);
+  const ledgerQ = demo(supabase.from("ledger_entries").select("*").in("workspace_id", scopeIds)
+    .or(`document_date.gte.${month.start},settled_date.gte.${month.start},status.eq.expected`));
+  const recurringQ = demo(supabase.from("recurring_items").select("*").in("workspace_id", scopeIds).eq("is_active", true));
+  const brandsQ = supabase.from("brands").select("id,workspace_id,name,status").in("workspace_id", scopeIds).eq("status", "pending_confirmation");
+  const activityQ = supabase.from("activity_log").select("id,workspace_id,actor_kind,action,entity,summary,created_at")
+    .in("workspace_id", scopeIds).order("created_at", { ascending: false }).limit(8);
+
+  type Res = { data: unknown[] | null; error: { message: string } | null };
+  const [projectsRes, tasksRes, ledgerRes, recurringRes, brandsRes, activityRes] = (await Promise.all([
+    projectsQ, tasksQ, ledgerQ, recurringQ, brandsQ, activityQ,
+  ])) as Res[];
+  const firstError = [projectsRes, tasksRes, ledgerRes, recurringRes, brandsRes, activityRes].find((r) => r.error)?.error;
+
+  const projects = (projectsRes.data ?? []) as Project[];
+  const tasks = (tasksRes.data ?? []) as Task[];
+  const ledger = (ledgerRes.data ?? []) as LedgerEntry[];
+  const recurring = (recurringRes.data ?? []) as RecurringItem[];
+  const pendingBrands = (brandsRes.data ?? []) as Pick<Brand, "id" | "workspace_id" | "name">[];
+  const activity = (activityRes.data ?? []) as ActivityRow[];
+
+  const dueToday = tasks.filter((t) => t.due_date === today);
+  const overdue = tasks.filter((t) => t.due_date && t.due_date < today);
+  const delayedProjects = projects.filter((p) => p.due_date && p.due_date < today);
+  const fin = summarizeLedger(ledger, month, today);
+  const mrr = monthlyRecurringIncome(recurring, today);
+
+  // Rule-based daily focus: overdue first, then due soon, by priority.
+  const focus = tasks
+    .filter((t) => t.due_date && t.due_date <= addDays(today, 3))
+    .sort((a, b) => (a.due_date! < b.due_date! ? -1 : a.due_date! > b.due_date! ? 1 : PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]))
+    .slice(0, 7);
+  const focusMinutes = focus.reduce((s, t) => s + (t.est_minutes ?? 0), 0);
+
+  // Management summary per workspace (never merged into one formal statement).
+  const perWs = (scopedWorkspace ? [scopedWorkspace] : workspaces).map((w) => ({
+    w, s: summarizeLedger(ledger.filter((e) => e.workspace_id === w.id), month, today),
+  }));
+
+  const monthLabel = new Intl.DateTimeFormat("th-TH", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(month.start + "T00:00:00Z"));
+  const planned = NAV.filter((n) => ["calendar", "agents", "social", "studio", "admin", "tax"].includes(n.key));
+
+  return (
+    <>
+      <PageHeader
+        title="CEO Dashboard"
+        subtitle={<>{scopedWorkspace ? `${scopedWorkspace.code} · ${scopedWorkspace.name}` : "All businesses"} · {shortDate(today)} · {monthLabel}</>}
+        actions={<><Link href="/projects#new-task" className="btn-ghost">+ Task</Link><Link href="/finance#new-entry" className="btn-primary">+ Ledger entry</Link></>}
+      />
+
+      {firstError && <div className="mb-4"><ErrorNote>Some data could not be loaded: {firstError.message}</ErrorNote></div>}
+
+      <Card className="mb-6" title="Today's briefing" action={<span className="text-[11px] text-fog-400">rule-based · AI briefing arrives in Phase 3</span>}>
+        <p className="text-sm leading-relaxed text-fog-300">
+          {dueToday.length === 0 && overdue.length === 0
+            ? "No tasks are due today and nothing is overdue."
+            : <>You have <b className="text-fog-100">{dueToday.length}</b> task{dueToday.length === 1 ? "" : "s"} due today
+              {overdue.length > 0 && <> and <b className="text-bad">{overdue.length} overdue</b></>}.</>}
+          {" "}{delayedProjects.length > 0 && <><b className="text-warn">{delayedProjects.length}</b> project{delayedProjects.length === 1 ? " is" : "s are"} past due. </>}
+          {fin.overdueReceivables > 0 && <>Overdue receivables: <b className="text-warn">{money(fin.overdueReceivables)}</b>. </>}
+          {pendingBrands.length > 0 && <>{pendingBrands.map((b) => b.name).join(", ")} still awaits your confirmation.</>}
+        </p>
+      </Card>
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Active projects" value={projects.length} hint={delayedProjects.length ? `${delayedProjects.length} past due` : "none past due"} href="/projects" tone={delayedProjects.length ? "warn" : "default"} />
+        <Stat label="Tasks due today" value={dueToday.length} href="/projects" />
+        <Stat label="Overdue tasks" value={overdue.length} tone={overdue.length ? "bad" : "default"} href="/projects" />
+        <Stat label="Upcoming appointments" value="—" tone="muted" hint="Calendar arrives in Phase 2" />
+        <Stat label="Income this month" value={money(fin.income)} hint={`received ${money(fin.received)}`} href="/finance" />
+        <Stat label="Expenses this month" value={money(fin.expenses)} href="/finance" />
+        <Stat label="Net (management view)" value={money(fin.net)} tone={fin.net < 0 ? "bad" : "ok"} hint="before tax · not a P&L statement" />
+        <Stat label="Outstanding receivables" value={money(fin.outstanding)} tone={fin.overdueReceivables ? "warn" : "default"}
+          hint={fin.overdueReceivables ? `${money(fin.overdueReceivables)} overdue` : "invoices module: Phase 4"} href="/finance" />
+      </div>
+
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2" title="Daily focus — next 3 days" action={focusMinutes > 0 && <span className="text-xs text-fog-400">≈ {Math.round(focusMinutes / 6) / 10} h estimated</span>}>
+          {focus.length === 0 ? (
+            <Empty action={<Link href="/projects#new-task" className="btn-ghost">Add a task</Link>}>Nothing due in the next three days.</Empty>
+          ) : (
+            <ul className="divide-y divide-ink-800">
+              {focus.map((t) => {
+                const late = t.due_date! < today;
+                return (
+                  <li key={t.id} className="flex items-center gap-3 py-2.5">
+                    <WsTag code={wsById.get(t.workspace_id)?.code ?? "?"} name={wsById.get(t.workspace_id)?.name} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm">{t.title} {t.is_demo && <DemoTag />}</p>
+                      <p className="text-xs text-fog-400">{workStatusLabel[t.status]} · {priorityLabel[t.priority]}{t.est_minutes ? ` · ${t.est_minutes} min` : ""}</p>
+                    </div>
+                    <span className={late ? "text-xs text-bad" : t.due_date === today ? "text-xs text-warn" : "text-xs text-fog-400"}>
+                      {late ? "Overdue · " : ""}{shortDate(t.due_date)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+
+        <Card title="Recurring income" action={<Link href="/finance" className="text-xs text-lav-400 hover:underline">Ledger</Link>}>
+          <p className="text-2xl font-semibold tabular-nums">{money(mrr.total)}<span className="text-sm font-normal text-fog-400"> / month</span></p>
+          {mrr.provisional > 0 && <p className="mt-1 text-xs text-warn">{money(mrr.provisional)} is provisional — confirm actual payments in the ledger.</p>}
+          <ul className="mt-3 space-y-1.5 text-sm">
+            {recurring.filter((r) => r.entry_type === "income").map((r) => (
+              <li key={r.id} className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-2"><WsTag code={wsById.get(r.workspace_id)?.code ?? "?"} /><span className="truncate text-fog-300">{r.description}</span></span>
+                <span className="tabular-nums">{money(r.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2" title={`Management summary by workspace · ${monthLabel}`}
+          action={<span className="text-[11px] text-fog-400">separate ledgers · not a formal accounting report</span>}>
+          <div className="-mx-1 overflow-x-auto">
+            <table className="w-full min-w-[520px] text-sm">
+              <thead><tr className="border-b border-ink-800">
+                <th className="table-head px-1 py-2">Workspace</th><th className="table-head px-1 py-2 text-right">Income</th>
+                <th className="table-head px-1 py-2 text-right">Expenses</th><th className="table-head px-1 py-2 text-right">Net</th>
+                <th className="table-head px-1 py-2 text-right">WHT withheld</th><th className="table-head px-1 py-2 text-right">Outstanding</th>
+              </tr></thead>
+              <tbody className="tabular-nums">
+                {perWs.map(({ w, s }) => (
+                  <tr key={w.id} className="border-b border-ink-800/60 last:border-0">
+                    <td className="px-1 py-2"><span className="flex items-center gap-2"><WsTag code={w.code} /><span className="truncate">{w.name}</span></span></td>
+                    <td className="px-1 py-2 text-right">{money(s.income)}</td>
+                    <td className="px-1 py-2 text-right">{money(s.expenses)}</td>
+                    <td className={`px-1 py-2 text-right ${s.net < 0 ? "text-bad" : ""}`}>{money(s.net)}</td>
+                    <td className="px-1 py-2 text-right text-fog-400">{money(s.whtWithheld)}</td>
+                    <td className="px-1 py-2 text-right">{money(s.outstanding)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        <Card title="Recent activity">
+          {activity.length === 0 ? <Empty>No activity yet.</Empty> : (
+            <ul className="space-y-2.5">
+              {activity.map((a) => (
+                <li key={a.id} className="text-sm">
+                  <p className="truncate"><span className="text-fog-400">{a.action}</span> {a.entity.replace("_", " ")} · <span className="text-fog-300">{a.summary ?? "—"}</span></p>
+                  <p className="text-[11px] text-fog-400">{a.actor_kind} · {dateTime(a.created_at)}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      <Card className="mt-4" title="Modules on the roadmap" action={<span className="text-[11px] text-fog-400">shown honestly — no placeholder numbers</span>}>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {planned.map((n) => (
+            <Link key={n.key} href={n.href} className="flex items-center justify-between rounded-lg border border-ink-800 px-3 py-2 text-sm hover:border-ink-600">
+              <span className="text-fog-300">{n.label}</span><Badge>Phase {n.phase}</Badge>
+            </Link>
+          ))}
+        </div>
+      </Card>
+    </>
+  );
+}

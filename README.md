@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI CEO Workspace
 
-## Getting Started
+Personal multi-business operating system for one owner running several roles: freelance creative work, a 3D studio in development, village administration and the family company **บริษัท ส.บุญประเสริฐศิลป์ จำกัด**.
 
-First, run the development server:
+**Stack:** Next.js 15 · TypeScript · Tailwind CSS v4 · Supabase (Auth, PostgreSQL, Row Level Security) · zod · Vitest
+
+## Status: Phase 1 (Foundation) complete
+
+Working with real database persistence:
+
+* Email/password auth, protected routes, first-sign-in bootstrap
+* Four separate workspaces (A Freelance · B 3D Studio · C Village · D Company), enforced by RLS and composite foreign keys
+* Workspace switcher (All businesses / A / B / C / D) on every page
+* **CEO Dashboard**: briefing, active/delayed projects, tasks due/overdue, monthly income/expenses/net, receivables, recurring income, per-workspace management summary, recent activity
+* **My Clients**, **Brand Workspaces** (identity, colors, fonts, tone, audience, strategy, preferences, project history; Trust Home confirmation flow)
+* **Projects & WIP** list with inline status, progress and deadlines
+* **Finance**: one ledger per workspace, VAT/WHT fields, expected vs settled, receivables, recurring items (provisional village income)
+* **Settings**: company/legal details (never pre-filled), demo mode, integration status, append-only activity log
+* Responsive layout with mobile drawer navigation
+
+Modules for Phases 2–8 appear in the navigation with a phase tag and an honest "planned" page — no mock numbers.
+
+## Quick start
 
 ```bash
+npm install
+cp .env.example .env.local     # add Supabase URL + anon key
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+Full guide: [docs/06-installation.md](docs/06-installation.md).
+
+## Documentation
+
+| | |
+|---|---|
+| [01 Implementation plan](docs/01-implementation-plan.md) | inspection, architecture, roadmap, credentials, security risks, **assumptions to confirm** |
+| [02 Database](docs/02-database.md) | ER diagram, access model, ledger rules, planned tables |
+| [03 AI agents](docs/03-agents-architecture.md) | orchestrator, registry, delegation, autonomy (design) |
+| [04 AI memory](docs/04-memory-architecture.md) | memory model and rules (design) |
+| [05 Integrations](docs/05-integrations.md) | API adapters and what each needs |
+| [06 Installation](docs/06-installation.md) | setup and deploy |
+| [07 Backup & recovery](docs/07-backup-recovery.md) | dumps, restore, retention |
+| [08 Testing](docs/08-testing.md) | test commands, coverage, acceptance checklist |
+
+## Project layout
+
+```
+supabase/migrations/   SQL schema, RLS, bootstrap & demo functions
+supabase/tests/        database behaviour tests (+ auth stub for plain Postgres)
+scripts/test-db.sh     runs migrations + DB tests on a fresh database
+src/middleware.ts      session refresh + auth gate
+src/lib/               context, finance math, validation, labels, nav
+src/components/        UI primitives, forms, shell
+src/app/(auth)/        login
+src/app/(app)/         dashboard, clients, brands, projects, finance, settings, roadmap modules
+tests/                 unit tests
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Ground rules built into the code
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+* Personal and company finances are never merged into one formal report.
+* No invented tax IDs, addresses, bank details or signatures.
+* Sample data exists only in demo mode, flagged `is_demo` and labelled `[DEMO]`.
+* Secrets stay on the server; the browser only gets the Supabase anon key.
+* The owner has final control: consequential AI actions will require approval (Phase 3).

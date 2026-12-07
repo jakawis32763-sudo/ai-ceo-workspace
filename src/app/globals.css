@@ -1,26 +1,43 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-ink-950: #0d0d11;
+  --color-ink-900: #131319;
+  --color-ink-850: #18181f;
+  --color-ink-800: #1f1f27;
+  --color-ink-700: #2a2a34;
+  --color-ink-600: #3a3a46;
+  --color-fog-400: #8e8c9c;
+  --color-fog-300: #b2b0c0;
+  --color-fog-100: #ecebf2;
+  --color-lav-300: #cfc2f2;
+  --color-lav-400: #b9a6e8;
+  --color-lav-500: #9c86db;
+  --color-lav-900: #2a2440;
+  --color-ok: #86cfae;
+  --color-warn: #e8c27c;
+  --color-bad: #ec8f8f;
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html { color-scheme: dark; }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-ink-950);
+  color: var(--color-fog-100);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
+::selection { background: var(--color-lav-900); }
+
+@utility card { @apply rounded-xl border border-ink-700/70 bg-ink-900; }
+@utility input {
+  @apply w-full rounded-lg border border-ink-700 bg-ink-850 px-3 py-2 text-sm text-fog-100 outline-none transition placeholder:text-fog-400/70 focus:border-lav-500 focus:ring-2 focus:ring-lav-500/20;
+}
+@utility label { @apply mb-1 block text-xs font-medium text-fog-300; }
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary { @apply btn bg-lav-400 text-ink-950 hover:bg-lav-300; }
+@utility btn-ghost { @apply btn border border-ink-700 text-fog-100 hover:border-ink-600 hover:bg-ink-800; }
+@utility btn-danger { @apply btn border border-bad/40 text-bad hover:bg-bad/10; }
+@utility table-head { @apply text-left text-[11px] font-medium uppercase tracking-wider text-fog-400; }
