@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getAppContext } from "@/lib/context";
-import { AGENT_GROUPS, AGENTS, ORCHESTRATOR_KEY } from "@/lib/agents/registry";
+import { AGENTS, FUNCTION_GROUPS, ORCHESTRATOR_KEY, functionOf } from "@/lib/agents/registry";
 import { AUTONOMY_LABELS, canPlan } from "@/lib/agents/policy";
 import { activeProvider } from "@/lib/agents/provider";
 import { loadAgentStates } from "@/lib/agents/service";
@@ -67,11 +67,11 @@ export default async function AgentsPage() {
       </Card>
 
       <div className="space-y-6">
-        {AGENT_GROUPS.map((g) => (
+        {FUNCTION_GROUPS.map((g) => (
           <section key={g.key}>
             <h2 className="mb-2 text-sm font-medium text-fog-300">{g.label} <span className="text-fog-400">· {g.labelTh}</span></h2>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {AGENTS.filter((a) => a.group === g.key).map((a) => {
+              {AGENTS.filter((a) => functionOf(a) === g.key).map((a) => {
                 const s = states.get(a.key)!;
                 return (
                   <Card key={a.key} className="flex flex-col gap-3">

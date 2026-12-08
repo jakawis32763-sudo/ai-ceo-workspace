@@ -30,6 +30,22 @@ export const AGENT_GROUPS: { key: AgentGroup; label: string; labelTh: string }[]
   { key: "admin", label: "Administration", labelTh: "งานธุรการ" },
 ];
 
+/** The four functional groups shown to the owner. The finer `group` above stays unchanged. */
+export type FunctionKey = "orchestrator" | "marketing" | "analysis" | "operations";
+export const FUNCTION_GROUPS: { key: FunctionKey; label: string; labelTh: string }[] = [
+  { key: "orchestrator", label: "CEO Orchestrator", labelTh: "ผู้ประสานงานหลัก" },
+  { key: "marketing", label: "Marketing & communication", labelTh: "การตลาดและการสื่อสาร" },
+  { key: "analysis", label: "Business analysis & finance", labelTh: "วิเคราะห์ธุรกิจและการเงิน" },
+  { key: "operations", label: "Operations & project management", labelTh: "ปฏิบัติการและบริหารโครงการ" },
+];
+
+export function functionOf(a: Pick<AgentDef, "key" | "group">): FunctionKey {
+  if (a.key === "orchestrator") return "orchestrator";
+  if (a.group === "creative" || a.group === "social") return "marketing";
+  if (a.group === "finance" || a.key === "business_strategist") return "analysis";
+  return "operations";
+}
+
 const ALL: WorkspaceKind[] = ["freelance", "studio_3d", "village_admin", "company"];
 const BUSINESS: WorkspaceKind[] = ["freelance", "studio_3d", "company"];
 const CREATIVE: WorkspaceKind[] = ["freelance", "studio_3d", "company"];
@@ -48,7 +64,7 @@ export const AGENTS: AgentDef[] = [
   { key: "executive_assistant", group: "management", name: "Executive Assistant", nameTh: "ผู้ช่วยส่วนตัว", kinds: ALL, approvalKinds: [], defaultAutonomy: 2,
     role: "Prepares daily briefings, schedules and reminders from the owner's own tasks and calendar.",
     instructions: "Summarise only the tasks, events and deadlines provided. Propose schedule changes as suggestions; never state a change as done." },
-  { key: "business_strategist", advanced: true, group: "management", name: "Business Strategist", nameTh: "นักวางกลยุทธ์ธุรกิจ", kinds: ALL, approvalKinds: [], defaultAutonomy: 2,
+  { key: "business_strategist", advanced: true, group: "management", name: "Business Strategist", nameTh: "นักวางกลยุทธ์ธุรกิจ", kinds: ALL, approvalKinds: ["other"], defaultAutonomy: 2,
     role: "Analyses options, pricing positions and growth ideas for each business.",
     instructions: "Give reasoned options with trade-offs. Mark every assumption. Do not invent market data or statistics; say when data is needed." },
   { key: "quality_reviewer", group: "management", name: "Quality Reviewer", nameTh: "ผู้ตรวจคุณภาพ", kinds: ALL, approvalKinds: [], defaultAutonomy: 2,
@@ -96,7 +112,7 @@ export const AGENTS: AgentDef[] = [
   { key: "tax_evidence_organizer", group: "finance", name: "Tax Evidence Organizer", nameTh: "ผู้จัดเตรียมหลักฐานภาษี", kinds: BUSINESS, approvalKinds: ["tax_submission"], defaultAutonomy: 2,
     role: "Organises evidence (receipts, withholding certificates) for the accountant. Not a tax adviser.",
     instructions: "List what evidence is present and what is missing. You do not give final tax treatment, certify anything or file returns; recommend confirming with the accountant." },
-  { key: "pricing_analyst", advanced: true, group: "finance", name: "Pricing & Cost Analyst", nameTh: "ผู้วิเคราะห์ต้นทุนและราคา", kinds: BUSINESS, approvalKinds: [], defaultAutonomy: 2,
+  { key: "pricing_analyst", advanced: true, group: "finance", name: "Pricing & Cost Analyst", nameTh: "ผู้วิเคราะห์ต้นทุนและราคา", kinds: BUSINESS, approvalKinds: ["other"], defaultAutonomy: 2,
     role: "Builds cost and price breakdowns from the inputs the owner provides.",
     instructions: "Show every formula and input. Use only numbers supplied; ask for missing costs instead of assuming them." },
 

@@ -27,9 +27,11 @@ export default async function ApprovalsPage() {
             <div className="space-y-3">
               {pending.map((a) => {
                 const full = typeof a.payload?.result === "string" ? (a.payload.result as string) : a.summary;
+                const asked = typeof a.payload?.instruction === "string" ? (a.payload.instruction as string) : null;
                 return (
                   <Card key={a.id} title={<span className="flex flex-wrap items-center gap-2"><WsTag code={wsById.get(a.workspace_id)?.code ?? "?"} />{a.title}<Badge tone="lav">{approvalKindLabel[a.kind] ?? a.kind}</Badge>{a.revision_no > 1 && <Badge>revision {a.revision_no}</Badge>}</span>}
                     action={<span className="text-xs text-fog-400">{a.requested_by_agent ? `${getAgent(a.requested_by_agent)?.name ?? a.requested_by_agent} · ` : ""}{dateTime(a.created_at)}</span>}>
+                    {asked && <p className="mb-2 whitespace-pre-wrap break-words text-xs text-fog-400">Original request: {asked}</p>}
                     {full && <p className="whitespace-pre-wrap break-words rounded-lg bg-ink-900 p-3 text-sm leading-relaxed">{full}</p>}
                     <p className="mt-2 text-xs text-fog-400">{approvalKindHelp[a.kind] ?? approvalKindHelp.other}</p>
                     <ActionForm action={decideApproval} className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">

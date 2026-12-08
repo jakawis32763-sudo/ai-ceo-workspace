@@ -3,10 +3,10 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { BudgetBlocked, DEFAULT_SETTINGS, EMPTY_SPEND, costThb, guard, levelOf, projectedCost, type Spend } from "@/lib/ai/budget";
 import { modelFor, tierFor } from "@/lib/ai/models";
-import { summarize } from "@/lib/ai/ledger";
-import { guardedComplete } from "@/lib/ai/usage";
+import { byMonth, readUsage, summarize } from "@/lib/ai/ledger";
+import { guardedComplete, resetLedgerFlag } from "@/lib/ai/usage";
 import { ProviderUnavailable } from "@/lib/agents/provider";
-import { AGENTS, getAgent } from "@/lib/agents/registry";
+import { AGENTS, FUNCTION_GROUPS, functionOf, getAgent } from "@/lib/agents/registry";
 
 const S = DEFAULT_SETTINGS;
 const spend = (o: Partial<Spend> = {}): Spend => ({ ...EMPTY_SPEND, monthByTier: { light: 0, advanced: 0 }, ...o });
@@ -65,6 +65,30 @@ describe("budget rules", () => {
   });
 });
 
+describe("grouping and history", () => {
+  it("places all 23 agents in the four functional groups", () => {
+    const counts = FUNCTION_GROUPS.map((g) => AGENTS.filter((a) => functionOf(a) === g.key).length);
+    expect(counts.reduce((n, c) => n + c, 0)).toBe(23);
+    expect(counts[0]).toBe(1);
+    expect(counts.every((c) => c > 0)).toBe(true);
+  });
+  it("sends advanced analysis to the Approval Center", () => {
+    for (const a of AGENTS.filter((x) => x.advanced)) expect(a.approvalKinds[0]).toBe("other");
+  });
+  it("reads past the 1000-row page limit", async () => {
+    const pages: number[] = [];
+    const b: Record<string, unknown> = {};
+    for (const m of ["select", "eq", "gte", "order"]) b[m] = () => b;
+    b.range = async (from: number) => { pages.push(from); return { data: Array.from({ length: from === 0 ? 1000 : 5 }, () => ({})), error: null }; };
+    const r = await readUsage({ from: () => b } as never, "o", "2026-12-01");
+    expect(r.rows).toHaveLength(1005); expect(pages).toEqual([0, 1000]);
+  });
+  it("groups usage by Bangkok month", () => {
+    expect(byMonth([{ cost_thb: 1, created_at: "2026-11-30T18:00:00Z" }, { cost_thb: 2, created_at: "2026-11-30T10:00:00Z" }]))
+      .toEqual([{ month: "2026-12", cost: 1, requests: 1 }, { month: "2026-11", cost: 2, requests: 1 }]);
+  });
+});
+
 describe("model routing", () => {
   it("Haiku by default; Sonnet only for advanced agents; ids come from the environment", () => {
     expect(modelFor("light", {})).toBe("claude-haiku-5-5");
@@ -83,16 +107,16 @@ describe("model routing", () => {
 });
 
 // ---- guardedComplete with a fake database and fake provider ---------------------------
-function fakeDb(opts: { usage?: { tier: "light" | "advanced"; cost_thb: number; created_at: string }[]; duplicates?: number; settings?: object | null }) {
+function fakeDb(opts: { settingsError?: boolean; usage?: { tier: "light" | "advanced"; cost_thb: number; created_at: string }[]; duplicates?: number; settings?: object | null }) {
   const rpc = vi.fn(async () => ({ error: null }));
   const from = (table: string) => {
     const b: Record<string, unknown> = {};
     const result = () => {
-      if (table === "ai_budget_settings") return { data: opts.settings ?? null, error: null };
+      if (table === "ai_budget_settings") return { data: opts.settings ?? null, error: opts.settingsError ? { code: "x" } : null };
       if (table === "ai_usage") return { data: opts.usage ?? [], count: opts.duplicates ?? 0, error: null };
       return { data: null, error: null };
     };
-    for (const m of ["select", "eq", "gte", "order", "limit"]) b[m] = () => b;
+    for (const m of ["select", "eq", "gte", "order", "limit", "range"]) b[m] = () => b;
     b.maybeSingle = async () => result();
     b.then = (res: (v: unknown) => unknown) => Promise.resolve(result()).then(res);
     return b;
@@ -106,7 +130,7 @@ const args = (db: never, over = {}) => ({ supabase: db, orgId: "o", workspaceId:
 describe("guardedComplete", () => {
   const keep = { ...process.env };
   beforeEach(() => { process.env.ANTHROPIC_API_KEY = "test-key-not-real"; });
-  afterEach(() => { process.env = { ...keep }; vi.unstubAllGlobals(); });
+  afterEach(() => { process.env = { ...keep }; vi.unstubAllGlobals(); resetLedgerFlag(); });
 
   it("stops without calling the provider once the budget is used up", async () => {
     const f = vi.fn(async () => reply()); vi.stubGlobal("fetch", f);
@@ -135,6 +159,36 @@ describe("guardedComplete", () => {
     await expect(guardedComplete(args(fakeDb({ duplicates: 1 }).db))).rejects.toMatchObject({ code: "duplicate" });
     await expect(guardedComplete(args(fakeDb({}).db, { depth: 3 }))).rejects.toMatchObject({ code: "depth" });
     expect(f).not.toHaveBeenCalled();
+  });
+  it("records an empty answer that the provider still charged for", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ content: [], model: "claude-haiku-5-5", usage: { input_tokens: 900, output_tokens: 1800 } }))));
+    const { db, rpc } = fakeDb({});
+    await expect(guardedComplete(args(db))).rejects.toThrow(/empty answer/);
+    expect((rpc.mock.calls[0] as unknown as [string, object])[1]).toMatchObject({ p_in: 900, p_out: 1800, p_reported: true });
+  });
+  it("records a worst-case estimate when the answer times out", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw Object.assign(new Error("aborted"), { name: "AbortError" }); }));
+    const { db, rpc } = fakeDb({});
+    await expect(guardedComplete(args(db))).rejects.toThrow(/too long/);
+    expect((rpc.mock.calls[0] as unknown as [string, object])[1]).toMatchObject({ p_out: 1800, p_reported: false });
+  });
+  it("stops further requests when a cost could not be saved", async () => {
+    const f = vi.fn(async () => reply()); vi.stubGlobal("fetch", f);
+    const { db, rpc } = fakeDb({});
+    rpc.mockResolvedValueOnce({ error: { code: "x" } } as never);
+    await guardedComplete(args(db));
+    await expect(guardedComplete(args(db))).rejects.toBeInstanceOf(BudgetBlocked);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+  it("pauses when the owner's limits cannot be read", async () => {
+    const f = vi.fn(async () => reply()); vi.stubGlobal("fetch", f);
+    await expect(guardedComplete(args(fakeDb({ settingsError: true }).db))).rejects.toBeInstanceOf(BudgetBlocked);
+    expect(f).not.toHaveBeenCalled();
+  });
+  it("keeps effort low on 5.5 models", async () => {
+    const f = vi.fn(async () => reply()); vi.stubGlobal("fetch", f);
+    await guardedComplete(args(fakeDb({}).db));
+    expect(JSON.parse((f.mock.calls[0] as unknown as [string, { body: string }])[1].body).output_config).toEqual({ effort: "low" });
   });
   it("without an API key nothing is sent", async () => {
     delete process.env.ANTHROPIC_API_KEY;
@@ -174,7 +228,9 @@ describe("static guarantees", () => {
       if (callsAi) expect(allowed.has(rel), `${rel} must not call the AI`).toBe(true);
     }
     for (const page of ["dashboard", "projects", "calendar", "finance", "clients", "brands", "settings"]) {
-      for (const f of files.filter((x) => x.includes(`/(app)/${page}/`))) {
+      const own = files.filter((x) => x.split(path.sep).join("/").includes(`/(app)/${page}/`));
+      expect(own.length, page).toBeGreaterThan(0);
+      for (const f of own) {
         expect(readFileSync(f, "utf8"), f).not.toMatch(/agents\/provider|ai\/usage|guardedComplete|api\.anthropic\.com/);
       }
     }

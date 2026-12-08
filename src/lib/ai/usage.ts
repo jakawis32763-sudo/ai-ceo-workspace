@@ -2,12 +2,16 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { serverEnv } from "../env";
-import { complete, ProviderUnavailable, type ChatRequest, type ChatResult } from "../agents/provider";
+import { complete, ProviderError, ProviderUnavailable, type ChatRequest, type ChatResult } from "../agents/provider";
 import { BudgetBlocked, costThb, estimateTokens, guard, projectedCost, type Tier } from "./budget";
 import { loadBudget } from "./ledger";
 import { modelFor } from "./models";
 
 const hashOf = (...parts: string[]) => createHash("sha256").update(parts.join("\u0001")).digest("hex").slice(0, 32);
+
+// Set when spending could not be written to the ledger. AI stays paused on this server instance until it restarts.
+let ledgerBroken = false;
+export const resetLedgerFlag = () => { ledgerBroken = false; };
 
 export interface GuardedArgs {
   supabase: SupabaseClient; orgId: string; workspaceId: string; agentKey: string; tier: Tier;
@@ -22,6 +26,8 @@ export interface GuardedArgs {
 export async function guardedComplete(a: GuardedArgs): Promise<ChatResult & { costThb: number }> {
   const keys = serverEnv();
   if (!keys.anthropicKey) throw new ProviderUnavailable("AI is not connected yet. Add ANTHROPIC_API_KEY in Vercel → Settings → Environment Variables (type Secret), then redeploy.");
+
+  if (ledgerBroken) throw new BudgetBlocked("An earlier AI cost could not be saved, so AI is paused to protect the budget. Check the database update, then redeploy.", "budget_exhausted");
 
   const { settings, spend, unreadable } = await loadBudget(a.supabase, a.orgId);
   if (unreadable) throw new BudgetBlocked("The usage ledger could not be read, so AI is paused to protect the budget. Apply the latest database update and try again.", "budget_exhausted");
@@ -40,16 +46,30 @@ export async function guardedComplete(a: GuardedArgs): Promise<ChatResult & { co
   if (!verdict.allow) throw new BudgetBlocked(verdict.message, verdict.code);
 
   const model = modelFor(a.tier);
-  const res = await complete({ ...a.req, maxTokens }, { model });
+  const promptText = () => a.req.system + a.req.messages.map((m) => m.content).join("");
+  const record = async (usedModel: string, input: number, output: number, reported: boolean) => {
+    const cost = costThb(a.tier, input, output, settings);
+    const { error } = await a.supabase.rpc("record_ai_usage", {
+      p_org: a.orgId, p_workspace: a.workspaceId, p_agent: a.agentKey, p_tier: a.tier, p_model: usedModel,
+      p_in: input, p_out: output, p_cost: Number(cost.toFixed(4)), p_reported: reported, p_hash: hash, p_ref: a.refId ?? null,
+    });
+    if (error) { ledgerBroken = true; console.error("[ai usage] could not record usage", error.code); }   // never log prompts or keys
+    return cost;
+  };
+
+  let res: ChatResult;
+  try {
+    res = await complete({ ...a.req, maxTokens }, { model });
+  } catch (e) {
+    // A failed answer can still be charged: record it, assuming the worst case where the provider sent no numbers.
+    if (e instanceof ProviderError && e.billing) {
+      const b = e.billing;
+      await record(b.model, b.input ?? estimateTokens(promptText()), b.output ?? maxTokens, b.input !== undefined && b.output !== undefined);
+    }
+    throw e;
+  }
 
   const reported = res.usage.input !== undefined && res.usage.output !== undefined;
-  const inTok = res.usage.input ?? estimateTokens(a.req.system + a.req.messages.map((m) => m.content).join(""));
-  const outTok = res.usage.output ?? estimateTokens(res.text);
-  const cost = costThb(a.tier, inTok, outTok, settings);
-  const { error } = await a.supabase.rpc("record_ai_usage", {
-    p_org: a.orgId, p_workspace: a.workspaceId, p_agent: a.agentKey, p_tier: a.tier, p_model: res.model || model,
-    p_in: inTok, p_out: outTok, p_cost: Number(cost.toFixed(4)), p_reported: reported, p_hash: hash, p_ref: a.refId ?? null,
-  });
-  if (error) console.error("[ai usage] could not record usage", error.code);   // never log prompts or keys
+  const cost = await record(res.model || model, res.usage.input ?? estimateTokens(promptText()), res.usage.output ?? estimateTokens(res.text), reported);
   return { ...res, costThb: cost };
 }

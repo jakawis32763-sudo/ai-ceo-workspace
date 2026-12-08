@@ -1,8 +1,8 @@
 import { getAppContext } from "@/lib/context";
 import { agentName } from "@/lib/agents/registry";
 import { levelOf, type BudgetLevel } from "@/lib/ai/budget";
-import { loadBudget } from "@/lib/ai/ledger";
-import { dateTime, money } from "@/lib/format";
+import { byMonth, loadBudget, readUsage } from "@/lib/ai/ledger";
+import { dateTime } from "@/lib/format";
 import { ActionForm, Field, SubmitButton } from "@/components/forms";
 import { Badge, Card, Empty, PageHeader, Stat } from "@/components/ui";
 import { saveBudget } from "./actions";
@@ -21,6 +21,9 @@ export default async function BudgetPage() {
   const { supabase, org, workspaces, isOwner } = await getAppContext();
   const { settings: s, rows, spend, saved, unreadable } = await loadBudget(supabase, org.id);
   const level = levelOf(s, spend.month);
+  const sixMonthsAgo = new Date(Date.now() - 186 * 86_400_000).toISOString();
+  const past = await readUsage(supabase, org.id, sixMonthsAgo);
+  const history = byMonth(past.rows).slice(0, 6);
   const pct = Math.min(100, (spend.month / s.monthly) * 100);
   const left = Math.max(0, s.monthly - spend.month);
   const wsName = new Map(workspaces.map((w) => [w.id, `${w.code} · ${w.name}`]));
@@ -57,6 +60,12 @@ export default async function BudgetPage() {
         </p>
       </Card>
 
+      <div className="mb-3 grid grid-cols-3 gap-3">
+        <Stat label="Monthly budget (total)" value={thb2(s.monthly + s.reserve)} />
+        <Stat label="Normal operating" value={thb2(s.monthly)} />
+        <Stat label="Reserve" value={thb2(s.reserve)} hint="never spent by the app" />
+      </div>
+
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Remaining (normal budget)" value={thb2(left)} tone={level === "ok" ? "default" : "warn"} />
         <Stat label="Today" value={thb2(spend.today)} hint={`${spend.requestsToday} / ${s.maxRequestsPerDay} requests${s.daily !== null ? ` · limit ${thb2(s.daily)}` : ""}`} />
@@ -83,6 +92,13 @@ export default async function BudgetPage() {
           {byAgent.length === 0 ? <Empty>No AI usage yet this month.</Empty> : (
             <ul className="divide-y divide-ink-800 text-sm">{byAgent.map(([k, g]) => (
               <li key={k} className="flex justify-between py-2"><span className="truncate">{agentName(k)}</span><span className="tabular-nums">{thb2(g.cost)} <span className="text-xs text-fog-400">· {g.n} req</span></span></li>
+            ))}</ul>
+          )}
+        </Card>
+        <Card title="Monthly history">
+          {history.length === 0 ? <Empty>No AI usage recorded yet.</Empty> : (
+            <ul className="divide-y divide-ink-800 text-sm">{history.map((h) => (
+              <li key={h.month} className="flex justify-between py-2"><span>{h.month}</span><span className="tabular-nums">{thb2(h.cost)} <span className="text-xs text-fog-400">· {h.requests} req</span></span></li>
             ))}</ul>
           )}
         </Card>

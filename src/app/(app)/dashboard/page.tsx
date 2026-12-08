@@ -36,11 +36,14 @@ export default async function Dashboard() {
   const approvalsQ = supabase.from("approval_requests").select("id", { count: "exact", head: true })
     .in("workspace_id", scopeIds).eq("status", "pending");
 
+  const decisionsQ = supabase.from("approval_requests").select("id,workspace_id,title,status,decided_at")
+    .in("workspace_id", scopeIds).neq("status", "pending").not("decided_at", "is", null).order("decided_at", { ascending: false }).limit(6);
+
   const budgetP = loadBudget(supabase, ctx.org.id, today).catch(() => null);
 
   type Res = { data: unknown[] | null; error: { message: string } | null };
-  const [projectsRes, tasksRes, ledgerRes, recurringRes, brandsRes, activityRes, eventsRes, approvalsRes] = (await Promise.all([
-    projectsQ, tasksQ, ledgerQ, recurringQ, brandsQ, activityQ, eventsQ, approvalsQ,
+  const [projectsRes, tasksRes, ledgerRes, recurringRes, brandsRes, activityRes, eventsRes, approvalsRes, decisionsRes] = (await Promise.all([
+    projectsQ, tasksQ, ledgerQ, recurringQ, brandsQ, activityQ, eventsQ, approvalsQ, decisionsQ,
   ])) as Res[];
   const budget = await budgetP;
   const pendingApprovals = (approvalsRes as unknown as { count: number | null; error: unknown }).error ? 0
@@ -54,10 +57,16 @@ export default async function Dashboard() {
   const pendingBrands = (brandsRes.data ?? []) as Pick<Brand, "id" | "workspace_id" | "name">[];
   const activity = (activityRes.data ?? []) as ActivityRow[];
 
+  const decisions = (decisionsRes.data ?? []) as { id: string; workspace_id: string; title: string; status: string; decided_at: string }[];
   const upcoming = buildCalendarItems({ events: (eventsRes.data ?? []) as CalendarEvent[], tasks: [], projects: [], ledger: [], from: today, to: addDays(today, 7) });
   const dueToday = tasks.filter((t) => t.due_date === today);
   const overdue = tasks.filter((t) => t.due_date && t.due_date < today);
   const delayedProjects = projects.filter((p) => p.due_date && p.due_date < today);
+  const deadlines = [
+    ...tasks.map((t) => ({ id: t.id, ws: t.workspace_id, title: t.title, due: t.due_date, kind: "Task" })),
+    ...projects.map((p) => ({ id: p.id, ws: p.workspace_id, title: p.name, due: p.due_date, kind: "Project" })),
+  ].filter((d): d is typeof d & { due: string } => !!d.due && d.due >= today)
+    .sort((a, b) => a.due.localeCompare(b.due)).slice(0, 7);
   const fin = summarizeLedger(ledger, month, today);
   const mrr = monthlyRecurringIncome(recurring, today);
 
@@ -100,6 +109,8 @@ export default async function Dashboard() {
       </Card>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Businesses" value={scopedWorkspace ? 1 : workspaces.length} hint="workspaces in view" />
+        <Stat label="Pending tasks" value={tasks.length >= 200 ? "200+" : tasks.length} href="/projects" hint="open, not finished" />
         <Stat label="Active projects" value={projects.length} hint={delayedProjects.length ? `${delayedProjects.length} past due` : "none past due"} href="/projects" tone={delayedProjects.length ? "warn" : "default"} />
         <Stat label="Pending approvals" value={pendingApprovals} href="/approvals" tone={pendingApprovals ? "warn" : "default"} hint="AI work waiting for you" />
         <Stat label="AI spend this month" value={budget && !budget.unreadable ? `฿${budget.spend.month.toFixed(2)}` : "—"} href="/budget"
@@ -187,6 +198,37 @@ export default async function Dashboard() {
                 <li key={a.id} className="text-sm">
                   <p className="truncate"><span className="text-fog-400">{a.action}</span> {a.entity.replace("_", " ")} · <span className="text-fog-300">{a.summary ?? "—"}</span></p>
                   <p className="text-[11px] text-fog-400">{a.actor_kind} · {dateTime(a.created_at)}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Card title="Upcoming deadlines">
+          {deadlines.length === 0 ? <Empty>No upcoming deadlines.</Empty> : (
+            <ul className="divide-y divide-ink-800">
+              {deadlines.map((d) => (
+                <li key={`${d.kind}-${d.id}`} className="flex items-center gap-2 py-2 text-sm">
+                  <WsTag code={wsById.get(d.ws)?.code ?? "?"} />
+                  <span className="min-w-0 flex-1 truncate">{d.title}</span>
+                  <Badge>{d.kind}</Badge>
+                  <span className="text-xs text-fog-400">{shortDate(d.due)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card title="Recent decisions" action={<Link href="/approvals" className="text-xs text-lav-400 hover:underline">Approval Center</Link>}>
+          {decisions.length === 0 ? <Empty>No decisions yet.</Empty> : (
+            <ul className="divide-y divide-ink-800">
+              {decisions.map((d) => (
+                <li key={d.id} className="flex items-center gap-2 py-2 text-sm">
+                  <WsTag code={wsById.get(d.workspace_id)?.code ?? "?"} />
+                  <span className="min-w-0 flex-1 truncate">{d.title}</span>
+                  <Badge tone={d.status === "approved" ? "ok" : d.status === "revision_requested" ? "warn" : "bad"}>{d.status.replace("_", " ")}</Badge>
+                  <span className="text-xs text-fog-400">{dateTime(d.decided_at)}</span>
                 </li>
               ))}
             </ul>

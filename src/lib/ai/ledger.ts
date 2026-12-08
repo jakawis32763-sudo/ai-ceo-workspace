@@ -46,16 +46,39 @@ export function summarize(rows: Pick<UsageRow, "tier" | "cost_thb" | "created_at
   return s;
 }
 
-export async function loadBudget(supabase: SupabaseClient, orgId: string, today = todayISO()) {
-  const monthStart = `${monthRange(today).start}T00:00:00+07:00`;
-  const [{ data: row }, { data: usage, error }] = await Promise.all([
-    supabase.from("ai_budget_settings").select("*").eq("org_id", orgId).maybeSingle(),
-    supabase.from("ai_usage").select("id,workspace_id,agent_key,tier,model,input_tokens,output_tokens,cost_thb,usage_reported,created_at")
-      .eq("org_id", orgId).gte("created_at", monthStart).order("created_at", { ascending: false }).limit(5000),
-  ]);
-  const settings = fromRow(row as SettingsRow | null);
-  const rows = (usage ?? []) as UsageRow[];
-  // If the usage table cannot be read, fail closed rather than spending blind.
-  return { settings, rows, spend: summarize(rows, today), saved: !!row, unreadable: !!error };
+/** Reads every matching row in pages: the API returns at most 1000 rows per request, and a partial read would under-count spending. */
+export async function readUsage(supabase: SupabaseClient, orgId: string, since: string) {
+  const rows: UsageRow[] = [];
+  for (let from = 0; from < 20_000; from += 1000) {
+    const { data, error } = await supabase.from("ai_usage").select("id,workspace_id,agent_key,tier,model,input_tokens,output_tokens,cost_thb,usage_reported,created_at")
+      .eq("org_id", orgId).gte("created_at", since).order("id", { ascending: false }).range(from, from + 999);
+    if (error) return { rows, error };
+    rows.push(...((data ?? []) as UsageRow[]));
+    if ((data ?? []).length < 1000) return { rows, error: null };
+  }
+  return { rows, error: { message: "too many usage rows" } };
 }
 
+export async function loadBudget(supabase: SupabaseClient, orgId: string, today = todayISO()) {
+  const monthStart = `${monthRange(today).start}T00:00:00+07:00`;
+  const [{ data: row, error: settingsError }, { rows, error }] = await Promise.all([
+    supabase.from("ai_budget_settings").select("*").eq("org_id", orgId).maybeSingle(),
+    readUsage(supabase, orgId, monthStart),
+  ]);
+  const settings = fromRow(row as SettingsRow | null);
+  // If the limits or the usage cannot be read, fail closed rather than spending blind.
+  return { settings, rows, spend: summarize(rows, today), saved: !!row, unreadable: !!error || !!settingsError };
+}
+
+export type MonthTotal = { month: string; cost: number; requests: number };
+
+/** Groups usage rows by Bangkok calendar month, newest first. */
+export function byMonth(rows: Pick<UsageRow, "cost_thb" | "created_at">[]): MonthTotal[] {
+  const m = new Map<string, MonthTotal>();
+  for (const r of rows) {
+    const month = new Date(Date.parse(r.created_at) + 7 * 3_600_000).toISOString().slice(0, 7);
+    const t = m.get(month) ?? { month, cost: 0, requests: 0 };
+    t.cost += Number(r.cost_thb); t.requests += 1; m.set(month, t);
+  }
+  return [...m.values()].sort((a, b) => b.month.localeCompare(a.month));
+}

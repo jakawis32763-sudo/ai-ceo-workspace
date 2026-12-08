@@ -25,6 +25,9 @@ Every AI call goes through one function, `guardedComplete()` (`src/lib/ai/usage.
 
 Also: general (150) and advanced (100) allowances, optional daily THB limit.
 
+Also: empty or timed-out answers are recorded (the provider may still charge them), AI pauses if the limits cannot be read
+or a cost cannot be saved, and Claude 5.5 models run at low effort to limit billed thinking tokens.
+
 ## Costs without AI
 
 Dashboards, task status, overdue checks, counts and reminders are plain database queries.
