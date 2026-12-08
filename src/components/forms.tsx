@@ -66,7 +66,7 @@ export function Checkbox({ name, label, defaultChecked }: { name: string; label:
   );
 }
 
-export function SubmitButton({ children, variant = "primary", confirm }: { children: ReactNode; variant?: "primary" | "ghost" | "danger"; confirm?: string }) {
+export function SubmitButton({ children, variant = "primary", confirm, pendingLabel = "Saving…" }: { children: ReactNode; variant?: "primary" | "ghost" | "danger"; confirm?: string; pendingLabel?: string }) {
   const { pending } = useFormStatus();
   return (
     <button
@@ -75,7 +75,7 @@ export function SubmitButton({ children, variant = "primary", confirm }: { child
       onClick={(e) => { if (confirm && !window.confirm(confirm)) e.preventDefault(); }}
       className={variant === "primary" ? "btn-primary" : variant === "danger" ? "btn-danger" : "btn-ghost"}
     >
-      {pending ? "Saving…" : children}
+      {pending ? pendingLabel : children}
     </button>
   );
 }

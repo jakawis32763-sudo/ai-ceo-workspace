@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BRAND_STATUSES, CLIENT_STATUSES, PRIORITIES, WORK_STATUSES } from "./labels";
+import { BRAND_STATUSES, CLIENT_STATUSES, MEMORY_CATEGORIES, PRIORITIES, WORK_STATUSES } from "./labels";
 
 const optText = (max = 2000) =>
   z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : typeof v === "string" ? v.trim() : v),
@@ -106,6 +106,27 @@ export const workspaceDetailsSchema = z.object({
   phone: optText(40),
   email: z.preprocess((v) => (v === "" ? null : v), z.string().email().nullable().optional()),
   vat_registered: z.preprocess((v) => v === "on" || v === true, z.boolean()),
+});
+
+export const chatSchema = z.object({
+  workspace_id: z.string().uuid("Choose a workspace"),
+  brand_id: optUuid,
+  conversation_id: optUuid,
+  agent_key: z.string().min(2).max(60),
+  message: z.string().trim().min(1, "Write a message").max(6000, "Too long (max 6000 characters)"),
+});
+
+export const planRequestSchema = z.object({
+  workspace_id: z.string().uuid("Choose a workspace"),
+  brand_id: optUuid,
+  request: z.string().trim().min(5, "Describe what you need").max(4000, "Too long (max 4000 characters)"),
+});
+
+export const memorySchema = z.object({
+  workspace_id: z.string().uuid("Choose a workspace"),
+  brand_id: optUuid,
+  category: z.enum(MEMORY_CATEGORIES as [string, ...string[]]),
+  content: z.string().trim().min(3, "Write the preference or rule").max(1000, "Too long (max 1000 characters)"),
 });
 
 export type FieldErrors = Record<string, string>;

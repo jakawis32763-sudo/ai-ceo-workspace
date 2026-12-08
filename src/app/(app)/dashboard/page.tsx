@@ -31,10 +31,16 @@ export default async function Dashboard() {
   const activityQ = supabase.from("activity_log").select("id,workspace_id,actor_kind,action,entity,summary,created_at")
     .in("workspace_id", scopeIds).order("created_at", { ascending: false }).limit(8);
 
+  // Pending approvals (table arrives with the Phase 3 migration; ignore errors until it is applied).
+  const approvalsQ = supabase.from("approval_requests").select("id", { count: "exact", head: true })
+    .in("workspace_id", scopeIds).eq("status", "pending");
+
   type Res = { data: unknown[] | null; error: { message: string } | null };
-  const [projectsRes, tasksRes, ledgerRes, recurringRes, brandsRes, activityRes, eventsRes] = (await Promise.all([
-    projectsQ, tasksQ, ledgerQ, recurringQ, brandsQ, activityQ, eventsQ,
+  const [projectsRes, tasksRes, ledgerRes, recurringRes, brandsRes, activityRes, eventsRes, approvalsRes] = (await Promise.all([
+    projectsQ, tasksQ, ledgerQ, recurringQ, brandsQ, activityQ, eventsQ, approvalsQ,
   ])) as Res[];
+  const pendingApprovals = (approvalsRes as unknown as { count: number | null; error: unknown }).error ? 0
+    : (approvalsRes as unknown as { count: number | null }).count ?? 0;
   const firstError = [projectsRes, tasksRes, ledgerRes, recurringRes, brandsRes, activityRes, eventsRes].find((r) => r.error)?.error;
 
   const projects = (projectsRes.data ?? []) as Project[];
@@ -76,7 +82,7 @@ export default async function Dashboard() {
 
       {firstError && <div className="mb-4"><ErrorNote>Some data could not be loaded: {firstError.message}</ErrorNote></div>}
 
-      <Card className="mb-6" title="Today's briefing" action={<span className="text-[11px] text-fog-400">rule-based · AI briefing arrives in Phase 3</span>}>
+      <Card className="mb-6" title="Today's briefing" action={<span className="text-[11px] text-fog-400">rule-based summary</span>}>
         <p className="text-sm leading-relaxed text-fog-300">
           {dueToday.length === 0 && overdue.length === 0
             ? "No tasks are due today and nothing is overdue."
@@ -84,12 +90,14 @@ export default async function Dashboard() {
               {overdue.length > 0 && <> and <b className="text-bad">{overdue.length} overdue</b></>}.</>}
           {" "}{delayedProjects.length > 0 && <><b className="text-warn">{delayedProjects.length}</b> project{delayedProjects.length === 1 ? " is" : "s are"} past due. </>}
           {fin.overdueReceivables > 0 && <>Overdue receivables: <b className="text-warn">{money(fin.overdueReceivables)}</b>. </>}
+          {pendingApprovals > 0 && <><Link href="/approvals" className="text-lav-400 underline"><b>{pendingApprovals}</b> approval{pendingApprovals === 1 ? "" : "s"} waiting for your decision</Link>. </>}
           {pendingBrands.length > 0 && <>{pendingBrands.map((b) => b.name).join(", ")} still awaits your confirmation.</>}
         </p>
       </Card>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Active projects" value={projects.length} hint={delayedProjects.length ? `${delayedProjects.length} past due` : "none past due"} href="/projects" tone={delayedProjects.length ? "warn" : "default"} />
+        <Stat label="Pending approvals" value={pendingApprovals} href="/approvals" tone={pendingApprovals ? "warn" : "default"} hint="AI work waiting for you" />
         <Stat label="Tasks due today" value={dueToday.length} href="/projects" />
         <Stat label="Overdue tasks" value={overdue.length} tone={overdue.length ? "bad" : "default"} href="/projects" />
         <Stat label="Appointments · next 7 days" value={upcoming.length} href="/calendar" hint={upcoming[0] ? `next: ${shortDate(upcoming[0].date)} ${upcoming[0].time ?? ""} ${upcoming[0].title}` : "none scheduled"} />

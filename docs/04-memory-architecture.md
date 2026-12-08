@@ -18,3 +18,7 @@
 2. Generated output is **not** a preference. Only owner statements ("I like this style") and explicit approvals create `approved` memories; agent inferences start as `proposed`.
 3. The owner can list, edit and delete every memory (Knowledge & Memory page); deletion is real, logged in `activity_log`.
 4. Brand identity already lives in `brands` (Phase 1). Memory adds history and feedback, it does not duplicate guidelines.
+
+
+## Implementation status (Phase 3)
+Table `memories` with 10 categories; only `approved` memories reach prompts, scoped to the workspace plus the chosen brand. Approving/rejecting a brand post writes an approved/rejected_content memory. Agent-inferred memories must be `proposed` (enforced by RLS).

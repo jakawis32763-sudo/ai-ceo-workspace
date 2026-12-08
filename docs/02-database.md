@@ -9,6 +9,7 @@ Migrations live in `supabase/migrations` and run in filename order.
 | `20261207000300_bootstrap_and_demo.sql` | `bootstrap_owner()`, `load_demo_data()`, `clear_demo_data()` |
 | `20261208000100_calendar_events.sql` | `events` (kind, start/end, all-day, repeat none/daily/weekly/monthly), RLS, audit; demo cleanup includes events |
 | `20261208000200_api_grants.sql` | explicit privileges for the `authenticated` role (works even if the project was created without automatic API grants); audit log stays read-only |
+| `20261209000100_agents_memory_approvals.sql` | Phase 3: `agent_settings`, `conversations`, `messages` (append-only), `agent_tasks`, `approval_requests` (decision is final, content immutable, only owner/admin decide), `memories` (agent inferences are born `proposed`), RLS, audit |
 
 ## Relationship diagram (Phase 1)
 

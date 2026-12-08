@@ -53,3 +53,7 @@ Every transition writes `activity_log` with `actor_kind = 'agent'`.
 | 5 | proactive monitoring + authorised routine tasks |
 
 Always require approval regardless of level: public posting (until an auto-publish policy is enabled per account), sending quotations/invoices, payments, deleting important records, tax submissions, sensitive citizen data, legally consequential actions.
+
+
+## Implementation status (Phase 3)
+Built: registry (23 agents, `src/lib/agents/registry.ts`), autonomy levels 1–4 (`policy.ts`), orchestrator planning and sequential task execution (`service.ts`), chat, Approval Center, owner-controlled memory. Deviations: audit `actor_kind` is `user` (agents run on the owner's session); agents do not write memories on their own yet; level 5 (proactive) is Phase 8. Approval class always comes from the registry, never from the model. Not yet exercised against a real AI provider (unit tests use a fake fetch).

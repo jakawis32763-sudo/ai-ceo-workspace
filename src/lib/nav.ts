@@ -6,9 +6,8 @@ export type NavItem = {
 // `built: true` only for modules backed by real persistence today.
 export const NAV: NavItem[] = [
   { key: "dashboard", href: "/dashboard", label: "CEO Dashboard", labelTh: "แดชบอร์ด", icon: "LayoutDashboard", phase: 1, built: true, summary: "Command center" },
-  { key: "agents", href: "/agents", label: "AI Agent Team", labelTh: "ทีม AI", icon: "Bot", phase: 3, built: false,
-    summary: "23 specialised agents coordinated by an orchestrator.",
-    planned: ["Agent registry with roles, permissions, tools and memory scope", "Task delegation chains with execution history", "AI chat interface (provider-independent: Claude / OpenAI)", "Approval Center for every consequential action"] },
+  { key: "agents", href: "/agents", label: "AI Agent Team", labelTh: "ทีม AI", icon: "Bot", phase: 3, built: true, summary: "23 specialised agents coordinated by an orchestrator" },
+  { key: "approvals", href: "/approvals", label: "Approval Center", labelTh: "ศูนย์อนุมัติ", icon: "ShieldCheck", phase: 3, built: true, summary: "Owner decisions on consequential actions" },
   { key: "clients", href: "/clients", label: "My Clients", labelTh: "ลูกค้า", icon: "Users", phase: 1, built: true, summary: "Clients per workspace" },
   { key: "brands", href: "/brands", label: "Brand Workspaces", labelTh: "แบรนด์", icon: "Palette", phase: 1, built: true, summary: "Brand identity & guidelines" },
   { key: "projects", href: "/projects", label: "Projects & WIP", labelTh: "โปรเจกต์", icon: "KanbanSquare", phase: 1, built: true, summary: "Projects and tasks" },
@@ -31,9 +30,7 @@ export const NAV: NavItem[] = [
   { key: "files", href: "/files", label: "File Manager", labelTh: "ไฟล์", icon: "FolderOpen", phase: 4, built: false,
     summary: "Supabase Storage with per-workspace buckets and evidence links.",
     planned: ["Per-workspace private storage", "Attach evidence to ledger entries and tasks", "Brand media libraries"] },
-  { key: "memory", href: "/memory", label: "Knowledge & Memory", labelTh: "ความจำ AI", icon: "Brain", phase: 3, built: false,
-    summary: "Inspectable, editable, deletable memory scoped per brand.",
-    planned: ["10 memory categories with source, confidence and approval status", "Learning only from approved feedback", "No cross-brand leakage"] },
+  { key: "memory", href: "/memory", label: "Knowledge & Memory", labelTh: "ความจำ AI", icon: "Brain", phase: 3, built: true, summary: "Inspectable, editable memory" },
   { key: "reports", href: "/reports", label: "Reports", labelTh: "รายงาน", icon: "FileBarChart", phase: 4, built: false,
     summary: "Monthly / quarterly / annual reports — formal reports are always per workspace.",
     planned: ["Profit & loss per workspace", "Income by client and business", "Cash flow", "Separate consolidated management summary"] },

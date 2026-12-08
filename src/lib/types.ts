@@ -59,3 +59,34 @@ export interface ActivityRow {
   id: number; workspace_id: string | null; actor_kind: string; action: string; entity: string;
   summary: string | null; created_at: string;
 }
+
+// ---- Phase 3: agents, approvals, memory
+export interface AgentSetting { org_id: string; agent_key: string; enabled: boolean; autonomy: number }
+export interface Conversation {
+  id: string; workspace_id: string; brand_id: string | null; agent_key: string; title: string; created_at: string; updated_at: string;
+}
+export interface ChatMessageRow {
+  id: number; conversation_id: string; workspace_id: string; role: "user" | "assistant"; content: string;
+  provider: string | null; model: string | null; created_at: string;
+}
+export type AgentTaskStatus = "proposed" | "queued" | "running" | "succeeded" | "failed" | "cancelled";
+export interface AgentTask {
+  id: string; workspace_id: string; brand_id: string | null; plan_id: string; position: number; agent_key: string;
+  title: string; instruction: string; status: AgentTaskStatus; result: string | null; error: string | null;
+  approval_kind: string | null; provider: string | null; model: string | null;
+  created_at: string; started_at: string | null; finished_at: string | null;
+}
+export type ApprovalStatus = "pending" | "approved" | "rejected" | "cancelled";
+export interface ApprovalRequest {
+  id: string; workspace_id: string; brand_id: string | null; task_id: string | null; kind: string; title: string;
+  summary: string | null; payload: Record<string, unknown>; requested_by_agent: string | null; status: ApprovalStatus;
+  decided_at: string | null; decision_note: string | null; created_at: string;
+}
+export type MemoryCategory =
+  | "owner_preference" | "client_preference" | "brand_guideline" | "design_reference" | "approved_content"
+  | "rejected_content" | "editing_preference" | "workflow_preference" | "project_history" | "business_rule";
+export type MemoryStatus = "proposed" | "approved" | "rejected" | "retired";
+export interface Memory {
+  id: string; workspace_id: string; brand_id: string | null; client_id: string | null; category: MemoryCategory;
+  content: string; source: string; confidence: number; status: MemoryStatus; created_at: string;
+}

@@ -46,3 +46,9 @@
 8. Repeat 1–2 on a phone.
 9. Projects → Kanban: drag a task to another column, reload — it stays; on a phone use the small status menu on the card.
 10. Calendar: add a weekly event, check it repeats in Month view; open Day view and read the suggested focus plan; delete the event.
+
+
+## Phase 3 verification
+- `supabase/tests/20_agents.test.sql`: settings, append-only messages, workspace isolation, approval flow, memory rules (mutation-checked).
+- `tests/agents.test.ts`: 19 unit tests (registry, policy, prompts, plan parsing, provider adapter). Total 47 passing; typecheck, lint, build clean.
+- UI pages screenshotted at desktop and mobile widths against a stub; live AI calls untested.

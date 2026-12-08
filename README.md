@@ -63,4 +63,4 @@ tests/                 unit tests
 * No invented tax IDs, addresses, bank details or signatures.
 * Sample data exists only in demo mode, flagged `is_demo` and labelled `[DEMO]`.
 * Secrets stay on the server; the browser only gets the Supabase anon key.
-* The owner has final control: consequential AI actions will require approval (Phase 3).
+* The owner has final control: consequential AI actions require approval (Phase 3, built: Approval Center).
