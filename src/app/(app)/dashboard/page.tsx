@@ -6,6 +6,7 @@ import { buildCalendarItems } from "@/lib/calendar";
 import { OPEN_STATUSES, priorityLabel, workStatusLabel } from "@/lib/labels";
 import { NAV } from "@/lib/nav";
 import type { ActivityRow, Brand, CalendarEvent, LedgerEntry, Project, RecurringItem, Task } from "@/lib/types";
+import { loadBudget } from "@/lib/ai/ledger";
 import { Badge, Card, DemoTag, Empty, ErrorNote, PageHeader, Stat, WsTag } from "@/components/ui";
 
 export const metadata = { title: "CEO Dashboard" };
@@ -35,10 +36,13 @@ export default async function Dashboard() {
   const approvalsQ = supabase.from("approval_requests").select("id", { count: "exact", head: true })
     .in("workspace_id", scopeIds).eq("status", "pending");
 
+  const budgetP = loadBudget(supabase, ctx.org.id, today).catch(() => null);
+
   type Res = { data: unknown[] | null; error: { message: string } | null };
   const [projectsRes, tasksRes, ledgerRes, recurringRes, brandsRes, activityRes, eventsRes, approvalsRes] = (await Promise.all([
     projectsQ, tasksQ, ledgerQ, recurringQ, brandsQ, activityQ, eventsQ, approvalsQ,
   ])) as Res[];
+  const budget = await budgetP;
   const pendingApprovals = (approvalsRes as unknown as { count: number | null; error: unknown }).error ? 0
     : (approvalsRes as unknown as { count: number | null }).count ?? 0;
   const firstError = [projectsRes, tasksRes, ledgerRes, recurringRes, brandsRes, activityRes, eventsRes].find((r) => r.error)?.error;
@@ -98,6 +102,9 @@ export default async function Dashboard() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Active projects" value={projects.length} hint={delayedProjects.length ? `${delayedProjects.length} past due` : "none past due"} href="/projects" tone={delayedProjects.length ? "warn" : "default"} />
         <Stat label="Pending approvals" value={pendingApprovals} href="/approvals" tone={pendingApprovals ? "warn" : "default"} hint="AI work waiting for you" />
+        <Stat label="AI spend this month" value={budget && !budget.unreadable ? `฿${budget.spend.month.toFixed(2)}` : "—"} href="/budget"
+          tone={budget && budget.spend.month >= budget.settings.monthly * budget.settings.warnPct / 100 ? "warn" : "default"}
+          hint={budget ? `of ฿${budget.settings.monthly.toFixed(0)} budget` : "budget not available"} />
         <Stat label="Tasks due today" value={dueToday.length} href="/projects" />
         <Stat label="Overdue tasks" value={overdue.length} tone={overdue.length ? "bad" : "default"} href="/projects" />
         <Stat label="Appointments · next 7 days" value={upcoming.length} href="/calendar" hint={upcoming[0] ? `next: ${shortDate(upcoming[0].date)} ${upcoming[0].time ?? ""} ${upcoming[0].title}` : "none scheduled"} />

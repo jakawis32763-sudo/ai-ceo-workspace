@@ -129,6 +129,18 @@ export const memorySchema = z.object({
   content: z.string().trim().min(3, "Write the preference or rule").max(1000, "Too long (max 1000 characters)"),
 });
 
+const num = (min: number, max: number) => z.preprocess((v) => (v === "" || v == null ? NaN : Number(String(v).replace(/,/g, ""))),
+  z.number({ message: "Must be a number" }).min(min, `At least ${min}`).max(max, `At most ${max}`));
+
+export const budgetSchema = z.object({
+  monthly_budget_thb: num(1, 100000), general_budget_thb: num(0, 100000), advanced_budget_thb: num(0, 100000), reserve_thb: num(0, 100000),
+  daily_budget_thb: z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().min(1).max(100000).nullable()),
+  max_requests_per_day: num(1, 2000), max_agent_depth: num(1, 4), usd_thb: num(1, 200),
+  price_light_in_usd: num(0, 1000), price_light_out_usd: num(0, 1000), price_adv_in_usd: num(0, 1000), price_adv_out_usd: num(0, 1000),
+  warn_pct: num(1, 100), restrict_pct: num(1, 100),
+}).refine((d) => d.general_budget_thb + d.advanced_budget_thb <= d.monthly_budget_thb, { path: ["advanced_budget_thb"], message: "General + advanced must not exceed the monthly budget" })
+  .refine((d) => d.warn_pct <= d.restrict_pct, { path: ["warn_pct"], message: "Warning % must not be higher than the restriction %" });
+
 export type FieldErrors = Record<string, string>;
 export type FormState = { ok?: boolean; message?: string; errors?: FieldErrors };
 

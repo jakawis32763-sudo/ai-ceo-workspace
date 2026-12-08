@@ -10,14 +10,30 @@ export async function decideApproval(_: FormState, fd: FormData): Promise<FormSt
   const { supabase } = await getAppContext();
   const id = String(fd.get("id"));
   const decision = String(fd.get("decision"));
-  if (decision !== "approved" && decision !== "rejected") return { message: "Invalid decision." };
+  if (decision !== "approved" && decision !== "rejected" && decision !== "revision_requested") return { message: "Invalid decision." };
   const note = String(fd.get("note") ?? "").trim().slice(0, 600) || null;
+  if (decision === "revision_requested" && !note) return { message: "Tell the agent what to change (write a note), then request the revision." };
 
   const { data, error } = await supabase.from("approval_requests")
     .update({ status: decision, decision_note: note }).eq("id", id).eq("status", "pending")
-    .select("id,workspace_id,brand_id,kind,title,summary").maybeSingle();
+    .select("id,workspace_id,brand_id,task_id,kind,title,summary").maybeSingle();
   if (error) return dbError(error);
   if (!data) return { message: "This request was already decided, or you do not have permission to decide it." };
+
+  // Revision: the same task goes back to the queue with the owner's note; the next result opens a NEW request linked to this one.
+  if (decision === "revision_requested") {
+    if (data.task_id) {
+      const { data: t } = await supabase.from("agent_tasks").select("instruction").eq("id", data.task_id).maybeSingle();
+      if (t) {
+        await supabase.from("agent_tasks").update({
+          status: "queued", error: null, finished_at: null,
+          instruction: `${t.instruction}\n\nOwner asked for a revision: ${note}`.slice(0, 6000),
+        }).eq("id", data.task_id);
+      }
+    }
+    revalidatePath("/approvals"); revalidatePath("/agents/tasks"); revalidatePath("/dashboard");
+    return { ok: true, message: "Revision requested. Run the task again from Task plans." };
+  }
 
   // An explicit decision on a post draft is real feedback: remember it for that brand (rule 2 in docs/04).
   if (data.brand_id && data.kind === "publish_post") {

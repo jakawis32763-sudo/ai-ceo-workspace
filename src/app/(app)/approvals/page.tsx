@@ -28,14 +28,15 @@ export default async function ApprovalsPage() {
               {pending.map((a) => {
                 const full = typeof a.payload?.result === "string" ? (a.payload.result as string) : a.summary;
                 return (
-                  <Card key={a.id} title={<span className="flex flex-wrap items-center gap-2"><WsTag code={wsById.get(a.workspace_id)?.code ?? "?"} />{a.title}<Badge tone="lav">{approvalKindLabel[a.kind] ?? a.kind}</Badge></span>}
+                  <Card key={a.id} title={<span className="flex flex-wrap items-center gap-2"><WsTag code={wsById.get(a.workspace_id)?.code ?? "?"} />{a.title}<Badge tone="lav">{approvalKindLabel[a.kind] ?? a.kind}</Badge>{a.revision_no > 1 && <Badge>revision {a.revision_no}</Badge>}</span>}
                     action={<span className="text-xs text-fog-400">{a.requested_by_agent ? `${getAgent(a.requested_by_agent)?.name ?? a.requested_by_agent} · ` : ""}{dateTime(a.created_at)}</span>}>
                     {full && <p className="whitespace-pre-wrap break-words rounded-lg bg-ink-900 p-3 text-sm leading-relaxed">{full}</p>}
                     <p className="mt-2 text-xs text-fog-400">{approvalKindHelp[a.kind] ?? approvalKindHelp.other}</p>
-                    <ActionForm action={decideApproval} className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+                    <ActionForm action={decideApproval} className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
                       <input type="hidden" name="id" value={a.id} />
                       <Field name="note" label="Note (optional)" placeholder="Why? This helps the agents learn your taste." />
                       <button type="submit" name="decision" value="approved" className="btn-primary">Approve</button>
+                      <button type="submit" name="decision" value="revision_requested" className="btn-ghost">Request revision</button>
                       <button type="submit" name="decision" value="rejected" className="btn-danger">Reject</button>
                     </ActionForm>
                   </Card>
@@ -54,7 +55,8 @@ export default async function ApprovalsPage() {
                     <WsTag code={wsById.get(a.workspace_id)?.code ?? "?"} />
                     <span className="min-w-0 flex-1 truncate">{a.title}</span>
                     <Badge>{approvalKindLabel[a.kind] ?? a.kind}</Badge>
-                    <Badge tone={a.status === "approved" ? "ok" : "bad"}>{a.status}</Badge>
+                    <Badge tone={a.status === "approved" ? "ok" : a.status === "revision_requested" ? "warn" : "bad"}>{a.status === "revision_requested" ? "revision requested" : a.status}</Badge>
+                    {a.revision_no > 1 && <Badge title="Earlier versions are kept in this history">revision {a.revision_no}</Badge>}
                     <span className="text-xs text-fog-400">{a.decided_at ? dateTime(a.decided_at) : ""}</span>
                     {a.decision_note && <p className="w-full pl-7 text-xs text-fog-400">“{a.decision_note}”</p>}
                   </li>

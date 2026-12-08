@@ -5,7 +5,10 @@ import type { AgentTask, Brand, Workspace } from "../types";
 import { AGENTS, getAgent, type AgentDef, type ApprovalKind } from "./registry";
 import { canBeAssigned, clampAutonomy } from "./policy";
 import { buildSystemPrompt, buildTaskMessage, type MemoryLine } from "./prompt";
-import { complete, ProviderError, ProviderUnavailable } from "./provider";
+import { ProviderError, ProviderUnavailable } from "./provider";
+import { BudgetBlocked } from "../ai/budget";
+import { tierFor } from "../ai/models";
+import { guardedComplete } from "../ai/usage";
 
 export type AgentState = { enabled: boolean; autonomy: number };
 
@@ -84,14 +87,22 @@ export async function executeTask(
   try {
     const scope = await loadScopeContext(supabase, ws, task.brand_id);
     const system = buildSystemPrompt({ agent, workspace: ws, brand: scope.brand, memories: scope.memories, today: todayISO() });
-    const res = await complete({ system, messages: [{ role: "user", content: buildTaskMessage(task, rows) }] });
+    // depth 2 = CEO plan → specialist task; tasks never create further tasks, so chains cannot grow
+    const res = await guardedComplete({
+      supabase, orgId, workspaceId: ws.id, agentKey: agent.key, tier: tierFor(agent), essential: true, depth: 2, refId: task.id,
+      req: { system, messages: [{ role: "user", content: buildTaskMessage(task, rows) }] },
+    });
     await supabase.from("agent_tasks").update({
       status: "succeeded", result: res.text, provider: res.provider, model: res.model, finished_at: new Date().toISOString(),
     }).eq("id", task.id);
 
     let approvalId: string | null = null;
     if (task.approval_kind) {
+      // a re-run after "request revision" continues the earlier request's history
+      const { data: prev } = await supabase.from("approval_requests").select("id,revision_no").eq("task_id", task.id)
+        .eq("status", "revision_requested").order("created_at", { ascending: false }).limit(1).maybeSingle();
       const { data: ap } = await supabase.from("approval_requests").insert({
+        revision_of: prev?.id ?? null, revision_no: prev ? Math.min(Number(prev.revision_no) + 1, 20) : 1,
         workspace_id: task.workspace_id, brand_id: task.brand_id, task_id: task.id, kind: task.approval_kind as ApprovalKind,
         title: task.title, summary: res.text.slice(0, 600), requested_by_agent: agent.key,
         payload: { agent: agent.key, result: res.text, instruction: task.instruction },
@@ -100,11 +111,13 @@ export async function executeTask(
     }
     return { ok: true, approvalId };
   } catch (e) {
-    const msg = e instanceof ProviderUnavailable || e instanceof ProviderError ? e.message : e instanceof Error ? e.message : "Unexpected error.";
-    if (!(e instanceof ProviderUnavailable) && !(e instanceof ProviderError)) console.error("[agent task]", e);
-    // Unavailable provider is not the task's fault: put it back in the queue.
+    const expected = e instanceof ProviderUnavailable || e instanceof ProviderError || e instanceof BudgetBlocked;
+    const msg = expected ? (e as Error).message : e instanceof Error ? e.message : "Unexpected error.";
+    if (!expected) console.error("[agent task]", e);
+    // No AI connection or a stopped budget is not the task's fault: put it back in the queue, unchanged.
+    const requeue = e instanceof ProviderUnavailable || e instanceof BudgetBlocked;
     await supabase.from("agent_tasks").update({
-      status: e instanceof ProviderUnavailable ? "queued" : "failed", error: e instanceof ProviderUnavailable ? null : msg, finished_at: new Date().toISOString(),
+      status: requeue ? "queued" : "failed", error: requeue ? null : msg, finished_at: new Date().toISOString(),
     }).eq("id", task.id);
     return { ok: false, error: msg };
   }

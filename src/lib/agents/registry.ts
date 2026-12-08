@@ -15,6 +15,8 @@ export interface AgentDef {
   /** Output of this agent always goes through the Approval Center. First entry is the default. */
   approvalKinds: ApprovalKind[];
   defaultAutonomy: 1 | 2 | 3 | 4 | 5;
+  /** Uses the advanced (Sonnet) model: strategy and important financial analysis. Everything else uses Haiku. */
+  advanced?: boolean;
   /** Role-specific instructions appended to the shared safety rules. */
   instructions: string;
 }
@@ -46,7 +48,7 @@ export const AGENTS: AgentDef[] = [
   { key: "executive_assistant", group: "management", name: "Executive Assistant", nameTh: "ผู้ช่วยส่วนตัว", kinds: ALL, approvalKinds: [], defaultAutonomy: 2,
     role: "Prepares daily briefings, schedules and reminders from the owner's own tasks and calendar.",
     instructions: "Summarise only the tasks, events and deadlines provided. Propose schedule changes as suggestions; never state a change as done." },
-  { key: "business_strategist", group: "management", name: "Business Strategist", nameTh: "นักวางกลยุทธ์ธุรกิจ", kinds: ALL, approvalKinds: [], defaultAutonomy: 2,
+  { key: "business_strategist", advanced: true, group: "management", name: "Business Strategist", nameTh: "นักวางกลยุทธ์ธุรกิจ", kinds: ALL, approvalKinds: [], defaultAutonomy: 2,
     role: "Analyses options, pricing positions and growth ideas for each business.",
     instructions: "Give reasoned options with trade-offs. Mark every assumption. Do not invent market data or statistics; say when data is needed." },
   { key: "quality_reviewer", group: "management", name: "Quality Reviewer", nameTh: "ผู้ตรวจคุณภาพ", kinds: ALL, approvalKinds: [], defaultAutonomy: 2,
@@ -94,7 +96,7 @@ export const AGENTS: AgentDef[] = [
   { key: "tax_evidence_organizer", group: "finance", name: "Tax Evidence Organizer", nameTh: "ผู้จัดเตรียมหลักฐานภาษี", kinds: BUSINESS, approvalKinds: ["tax_submission"], defaultAutonomy: 2,
     role: "Organises evidence (receipts, withholding certificates) for the accountant. Not a tax adviser.",
     instructions: "List what evidence is present and what is missing. You do not give final tax treatment, certify anything or file returns; recommend confirming with the accountant." },
-  { key: "pricing_analyst", group: "finance", name: "Pricing & Cost Analyst", nameTh: "ผู้วิเคราะห์ต้นทุนและราคา", kinds: BUSINESS, approvalKinds: [], defaultAutonomy: 2,
+  { key: "pricing_analyst", advanced: true, group: "finance", name: "Pricing & Cost Analyst", nameTh: "ผู้วิเคราะห์ต้นทุนและราคา", kinds: BUSINESS, approvalKinds: [], defaultAutonomy: 2,
     role: "Builds cost and price breakdowns from the inputs the owner provides.",
     instructions: "Show every formula and input. Use only numbers supplied; ask for missing costs instead of assuming them." },
 
@@ -124,3 +126,6 @@ export const getAgent = (key: string): AgentDef | undefined => BY_KEY.get(key);
 export function agentsForKind(kind: WorkspaceKind): AgentDef[] {
   return AGENTS.filter((a) => a.kinds.includes(kind));
 }
+
+/** Display name for an agent key (falls back to the key). */
+export const agentName = (key: string): string => BY_KEY.get(key)?.name ?? (key || "—");

@@ -9,12 +9,15 @@ import { chatSchema, formToObject, planRequestSchema, zodErrors, type FormState 
 import { ORCHESTRATOR_KEY, agentsForKind, getAgent } from "@/lib/agents/registry";
 import { canChat, canPlan, canRunPlan, canBeAssigned, clampAutonomy } from "@/lib/agents/policy";
 import { buildPlannerPrompt, buildSystemPrompt, parsePlan } from "@/lib/agents/prompt";
-import { complete, ProviderError, ProviderUnavailable } from "@/lib/agents/provider";
+import { ProviderError, ProviderUnavailable } from "@/lib/agents/provider";
+import { BudgetBlocked } from "@/lib/ai/budget";
+import { tierFor } from "@/lib/ai/models";
+import { guardedComplete } from "@/lib/ai/usage";
 import { agentAllowed, executeTask, loadAgentStates, loadScopeContext } from "@/lib/agents/service";
 import { todayISO } from "@/lib/format";
 
 const aiMessage = (e: unknown): string => {
-  if (e instanceof ProviderUnavailable || e instanceof ProviderError) return e.message;
+  if (e instanceof ProviderUnavailable || e instanceof ProviderError || e instanceof BudgetBlocked) return e.message;
   console.error("[agents]", e);
   return e instanceof Error ? e.message : "Something went wrong. Please try again.";
 };
@@ -61,7 +64,10 @@ export async function sendMessage(_: FormState, fd: FormData): Promise<FormState
   try {
     const scope = await loadScopeContext(ctx.supabase, ws, brandId);
     const system = buildSystemPrompt({ agent, workspace: ws, brand: scope.brand, memories: scope.memories, today: todayISO() });
-    reply = await complete({ system, messages: [...history, { role: "user", content: d.message }] });
+    reply = await guardedComplete({
+      supabase: ctx.supabase, orgId: ctx.org.id, workspaceId: ws.id, agentKey: agent.key, tier: tierFor(agent),
+      essential: false, depth: 1, req: { system, messages: [...history, { role: "user", content: d.message }] },
+    });
   } catch (e) {
     return { message: aiMessage(e) };
   }
@@ -105,7 +111,10 @@ export async function requestPlan(_: FormState, fd: FormData): Promise<FormState
   try {
     const scope = await loadScopeContext(ctx.supabase, ws, d.brand_id ?? null);
     const base = buildSystemPrompt({ agent: orch, workspace: ws, brand: scope.brand, memories: scope.memories, today: todayISO() });
-    const res = await complete({ system: buildPlannerPrompt(roster, base), messages: [{ role: "user", content: d.request }], maxTokens: 1500 });
+    const res = await guardedComplete({
+      supabase: ctx.supabase, orgId: ctx.org.id, workspaceId: ws.id, agentKey: orch.key, tier: "light",
+      essential: true, depth: 1, req: { system: buildPlannerPrompt(roster, base), messages: [{ role: "user", content: d.request }], maxTokens: 1500 },
+    });
     plan = parsePlan(res.text, new Set(roster.map((a) => a.key)));
   } catch (e) {
     return { message: aiMessage(e) };

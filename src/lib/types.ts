@@ -76,11 +76,12 @@ export interface AgentTask {
   approval_kind: string | null; provider: string | null; model: string | null;
   created_at: string; started_at: string | null; finished_at: string | null;
 }
-export type ApprovalStatus = "pending" | "approved" | "rejected" | "cancelled";
+export type ApprovalStatus = "pending" | "approved" | "rejected" | "cancelled" | "revision_requested";
 export interface ApprovalRequest {
   id: string; workspace_id: string; brand_id: string | null; task_id: string | null; kind: string; title: string;
   summary: string | null; payload: Record<string, unknown>; requested_by_agent: string | null; status: ApprovalStatus;
   decided_at: string | null; decision_note: string | null; created_at: string;
+  revision_of: string | null; revision_no: number;
 }
 export type MemoryCategory =
   | "owner_preference" | "client_preference" | "brand_guideline" | "design_reference" | "approved_content"
