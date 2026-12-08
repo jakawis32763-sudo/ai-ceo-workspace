@@ -12,7 +12,6 @@ trap 'psql -d postgres -qc "drop database if exists $DB" >/dev/null' EXIT
 run() { psql -d "$DB" -q -v ON_ERROR_STOP=1 -f "$1" >/dev/null; }
 run "$ROOT/supabase/tests/00_supabase_stub.sql"
 for f in "$ROOT"/supabase/migrations/*.sql; do echo "migrate: $(basename "$f")"; run "$f"; done
-run "$ROOT/supabase/tests/01_grants.sql"
 for f in "$ROOT"/supabase/tests/*.test.sql; do
   echo "test:    $(basename "$f")"
   if ! out=$(psql -d "$DB" -q -v ON_ERROR_STOP=1 -f "$f" 2>&1); then

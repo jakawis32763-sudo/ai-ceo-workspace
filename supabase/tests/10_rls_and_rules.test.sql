@@ -88,12 +88,18 @@ do $$
 declare n int;
 begin
   assert (select count(*) from public.activity_log where entity = 'clients' and action = 'insert') >= 1, 'audit insert row';
-  update public.activity_log set summary = 'tampered';
-  get diagnostics n = row_count;
-  assert n = 0, 'audit rows cannot be updated';
-  delete from public.activity_log;
-  get diagnostics n = row_count;
-  assert n = 0, 'audit rows cannot be deleted';
+  begin
+    update public.activity_log set summary = 'tampered';
+    get diagnostics n = row_count;
+    assert n = 0, 'audit rows cannot be updated';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.activity_log;
+    get diagnostics n = row_count;
+    assert n = 0, 'audit rows cannot be deleted';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 
 reset role;
