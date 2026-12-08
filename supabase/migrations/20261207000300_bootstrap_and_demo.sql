@@ -41,18 +41,17 @@ begin
             'บริษัท ส.บุญประเสริฐศิลป์ จำกัด', 4) returning id into ws_d;
 
   -- Initial brands (owner list). Fairy Cafe intentionally excluded.
+  -- Owner confirmed on 2026-12-08: The Trust Home is active; both stucco
+  -- brands belong to the company workspace (D).
   insert into brands (workspace_id, name, name_th, status, notes) values
     (ws_a, 'Kwanjai Farm',                  'ขวัญใจฟาร์ม',          'active', null),
     (ws_a, 'Fairy Nails & Spa',             'Fairy Nail and Spa',   'active', null),
     (ws_a, 'Baan Suksamran Phetchaburi',    'บ้านสุขสำราญ เพชรบุรี', 'active', null),
     (ws_a, 'Personal Brand',                'แบรนด์ส่วนตัว',        'active', null),
-    (ws_a, 'The Trust Home',                'เดอะ ทรัสต์โฮม',        'pending_confirmation',
-           'Inactive until the owner confirms inclusion.'),
+    (ws_a, 'The Trust Home',                'เดอะ ทรัสต์โฮม',        'active', null),
     (ws_c, 'Village Headman Moo 1, Bang Chan', 'ผู้ใหญ่บ้าน หมู่ 1 บางจาน', 'active', null),
-    (ws_d, 'Traditional Stucco Craft of Mueang Phetchaburi', 'งานปูนปั้นเมืองเพชร', 'active',
-           'ASSUMPTION: placed in the company workspace. Move if this is a freelance client.'),
-    (ws_d, 'Chang Pun Pan Phetchaburi',      'ช่างปูนปั้นเมืองเพชร',  'active',
-           'ASSUMPTION: placed in the company workspace. Move if this is a freelance client.'),
+    (ws_d, 'Traditional Stucco Craft of Mueang Phetchaburi', 'งานปูนปั้นเมืองเพชร', 'active', null),
+    (ws_d, 'Chang Pun Pan Phetchaburi',      'ช่างปูนปั้นเมืองเพชร',  'active', null),
     (ws_d, 'Soon Boonprasertsilp Co., Ltd.', 'บริษัท ส.บุญประเสริฐศิลป์ จำกัด', 'active', null);
 
   -- Owner-stated provisional income: 10,000 THB / month (editable).

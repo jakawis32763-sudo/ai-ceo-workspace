@@ -28,7 +28,8 @@ begin
   assert (select string_agg(code, '' order by code) from public.workspaces) = 'ABCD', 'codes A-D';
   assert (select count(*) from public.brands) = 9, 'nine initial brands';
   assert not exists (select 1 from public.brands where name ilike '%fairy cafe%'), 'Fairy Cafe excluded';
-  assert (select status from public.brands where name = 'The Trust Home') = 'pending_confirmation', 'Trust Home pending';
+  assert (select status from public.brands where name = 'The Trust Home') = 'active', 'Trust Home confirmed active';
+  assert (select count(*) from public.brands b join public.workspaces w on w.id = b.workspace_id where w.code = 'D' and b.name like '%Phetchaburi%') = 2, 'stucco brands in company workspace';
   assert (select amount from public.recurring_items where is_provisional) = 10000, 'provisional 10k income';
   assert (select tax_id from public.workspaces where code = 'D') is null, 'no invented tax id';
   assert (select count(*) from public.ledger_entries) = 0, 'no fabricated ledger rows';

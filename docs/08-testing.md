@@ -12,7 +12,7 @@
 
 ## Database tests cover
 
-* profile creation trigger; owner bootstrap (4 workspaces, 9 brands, Fairy Cafe absent, Trust Home pending, provisional 10,000 THB, no invented tax ID, no ledger rows) and idempotency
+* profile creation trigger; owner bootstrap (4 workspaces, 9 brands, Fairy Cafe absent, Trust Home active, provisional 10,000 THB, no invented tax ID, no ledger rows) and idempotency
 * ledger: generated net amount, settled-date rule, negative amounts rejected
 * cross-workspace links rejected (brand→client, ledger→client)
 * audit log written and not editable/deletable
@@ -29,7 +29,7 @@
 
 ## Manual acceptance checklist
 
-1. Sign in → dashboard shows workspaces A–D, Trust Home confirmation banner, 10,000 THB provisional recurring income.
+1. Sign in → dashboard shows workspaces A–D, 10,000 THB provisional recurring income.
 2. Add a client in A, a brand linked to it, a project and a task due today → dashboard counts update.
 3. Try to create a brand in D linked to the A client → friendly error.
 4. Record an expected income in D, mark it received → Finance and dashboard move it from receivables to received.

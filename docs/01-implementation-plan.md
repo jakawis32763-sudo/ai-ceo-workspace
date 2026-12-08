@@ -84,11 +84,16 @@ After each phase: `npm run check`, `npm run test:db`, manual responsive check, d
 | Fabricated finance/tax data | No seeded money except the owner-stated provisional 10,000 THB template; income class never auto-filled; tax helpers labelled as helpers |
 | Open redirect after login | `next` parameter restricted to same-site paths |
 
-## 7. Assumptions — please confirm
+## 7. Owner decisions and assumptions
 
-1. **Traditional Stucco Craft of Mueang Phetchaburi** and **Chang Pun Pan Phetchaburi** were placed in the **company workspace (D)**. If either is a freelance content client, edit the brand (or tell me and I will move it with a migration).
-2. **The Trust Home** is in Workspace A with status *pending confirmation*; the dashboard asks you to confirm or keep it inactive.
-3. Company **VAT registration, tax ID, address and bank details are blank** until you enter them in Settings.
-4. Village headman income is a **provisional recurring template** (10,000 THB/month) in Workspace C; actual payments are recorded as ledger entries.
-5. UI language is English with Thai names; a full Thai UI translation is planned alongside Phase 4 documents (Thai/English).
-6. Default currency THB; dates computed in Asia/Bangkok; Buddhist-era display via the `th-TH` locale.
+Confirmed by the owner (2026-12-08):
+
+1. **Traditional Stucco Craft of Mueang Phetchaburi** and **Chang Pun Pan Phetchaburi** belong to the **company workspace (D)**.
+2. **The Trust Home** is **active** (Workspace A).
+
+Still assumptions:
+
+3. Company **VAT registration, tax ID, address and bank details are blank** until entered in Settings.
+4. Village headman income is a **provisional recurring template** (10,000 THB/month) in Workspace C; actual payments are ledger entries.
+5. UI language is English with Thai names; a full Thai UI is planned alongside Phase 4 documents.
+6. Default currency THB; dates computed in Asia/Bangkok; Buddhist-era display via `th-TH`.
