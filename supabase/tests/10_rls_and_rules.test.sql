@@ -159,4 +159,25 @@ do $$ begin
 end $$;
 reset role;
 
+
+-- 9. calendar events -----------------------------------------------------------
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+do $$
+declare ws uuid; e uuid;
+begin
+  select id into ws from public.workspaces where code = 'A';
+  insert into public.events (workspace_id, title, kind, starts_at, ends_at)
+    values (ws, 'Client meeting', 'meeting', '2026-12-10 10:00+07', '2026-12-10 11:00+07') returning id into e;
+  assert (select count(*) from public.activity_log where entity = 'events' and action = 'insert') = 1, 'event audited';
+  begin
+    insert into public.events (workspace_id, title, starts_at, ends_at) values (ws, 'bad', '2026-12-10 10:00+07', '2026-12-10 09:00+07');
+    assert false, 'end before start must fail';
+  exception when check_violation then null;
+  end;
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000b2');
+do $$ begin assert (select count(*) from public.events) = 0, 'stranger sees no events'; end $$;
+reset role;
+
 \echo 'ALL DATABASE TESTS PASSED'

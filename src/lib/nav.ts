@@ -12,7 +12,7 @@ export const NAV: NavItem[] = [
   { key: "clients", href: "/clients", label: "My Clients", labelTh: "ลูกค้า", icon: "Users", phase: 1, built: true, summary: "Clients per workspace" },
   { key: "brands", href: "/brands", label: "Brand Workspaces", labelTh: "แบรนด์", icon: "Palette", phase: 1, built: true, summary: "Brand identity & guidelines" },
   { key: "projects", href: "/projects", label: "Projects & WIP", labelTh: "โปรเจกต์", icon: "KanbanSquare", phase: 1, built: true, summary: "Projects and tasks" },
-  { key: "calendar", href: "/calendar", label: "Calendar", labelTh: "ปฏิทิน", icon: "CalendarDays", phase: 2, built: false,
+  { key: "calendar", href: "/calendar", label: "Calendar", labelTh: "ปฏิทิน", icon: "CalendarDays", phase: 2, built: true,
     summary: "One calendar for meetings, shoots, deadlines, printing and payments.",
     planned: ["Day / week / month views", "Recurring events", "Google Calendar sync (needs OAuth credentials)", "Daily briefing with proposed — never silent — schedule changes"] },
   { key: "social", href: "/social", label: "Social Media Center", labelTh: "โซเชียล", icon: "Megaphone", phase: 5, built: false,

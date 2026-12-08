@@ -19,6 +19,7 @@
 * a stranger sees nothing and cannot insert
 * an editor with access to Workspace A only cannot see Village (C) data, cannot hard-delete, cannot change legal details, cannot load demo data
 * demo data labelled and fully removable without touching real rows
+* calendar events: audited, end-before-start rejected, invisible to strangers
 
 ## Phase 1 verification log (2026-12-07)
 
@@ -26,6 +27,12 @@
 * database tests on PostgreSQL 16: pass (and confirmed to fail when an assertion is broken)
 * UI: login (desktop + mobile) rendered against the real app with server-side validation; signed-in pages (dashboard, finance, brands, projects, a roadmap module, mobile menu) rendered at 1366 px and 390 px against a throwaway HTTP stub of the Supabase API — no console errors, no horizontal overflow
 * **Not yet verified:** the full sign-in → bootstrap → create/edit flow against a real Supabase project (Supabase Auth/PostgREST could not run in the build environment). Run the checklist below once after installation.
+
+## Phase 2 verification (2026-12-08)
+
+* 28 unit tests (adds calendar repeat expansion incl. month-end clamping, Bangkok time, merged calendar items, month/week grids, daily-plan ordering/capacity/progress)
+* database tests incl. events; typecheck, lint, production build pass
+* Kanban, calendar (month/day) and timeline rendered at 1366 px and 390 px against the Supabase stub — no overflow or console errors; a drag-and-drop fired the server action in a real browser. Persistence of a moved card against a real database is part of the manual checklist.
 
 ## Manual acceptance checklist
 
@@ -37,3 +44,5 @@
 6. Settings → load demo data → `[DEMO]` rows appear; turn off → they are gone, your data remains.
 7. Settings → activity log lists each change.
 8. Repeat 1–2 on a phone.
+9. Projects → Kanban: drag a task to another column, reload — it stays; on a phone use the small status menu on the card.
+10. Calendar: add a weekly event, check it repeats in Month view; open Day view and read the suggested focus plan; delete the event.

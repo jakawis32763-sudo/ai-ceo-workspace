@@ -10,6 +10,13 @@ export type Priority = "low" | "medium" | "high" | "urgent";
 export type EntryType = "income" | "expense";
 export type EntryStatus = "expected" | "settled" | "cancelled";
 
+export type EventKind = "meeting" | "filming" | "editing" | "content" | "publishing" | "admin" | "printing_3d" | "payment" | "personal" | "other";
+export type EventRepeat = "none" | "daily" | "weekly" | "monthly";
+export interface CalendarEvent {
+  id: string; workspace_id: string; brand_id: string | null; project_id: string | null; title: string;
+  kind: EventKind; starts_at: string; ends_at: string | null; all_day: boolean; location: string | null;
+  notes: string | null; repeat: EventRepeat; repeat_until: string | null; is_demo: boolean;
+}
 export interface Organization { id: string; name: string; owner_id: string; demo_mode: boolean }
 export interface Workspace {
   id: string; org_id: string; kind: WorkspaceKind; code: string; name: string; name_th: string | null;

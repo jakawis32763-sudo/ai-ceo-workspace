@@ -2,9 +2,10 @@ import Link from "next/link";
 import { getAppContext, hideDemo } from "@/lib/context";
 import { addDays, dateTime, money, monthRange, shortDate, todayISO } from "@/lib/format";
 import { monthlyRecurringIncome, summarizeLedger } from "@/lib/finance";
+import { buildCalendarItems } from "@/lib/calendar";
 import { OPEN_STATUSES, priorityLabel, workStatusLabel } from "@/lib/labels";
 import { NAV } from "@/lib/nav";
-import type { ActivityRow, Brand, LedgerEntry, Project, RecurringItem, Task } from "@/lib/types";
+import type { ActivityRow, Brand, CalendarEvent, LedgerEntry, Project, RecurringItem, Task } from "@/lib/types";
 import { Badge, Card, DemoTag, Empty, ErrorNote, PageHeader, Stat, WsTag } from "@/components/ui";
 
 export const metadata = { title: "CEO Dashboard" };
@@ -25,15 +26,16 @@ export default async function Dashboard() {
   const ledgerQ = demo(supabase.from("ledger_entries").select("*").in("workspace_id", scopeIds)
     .or(`document_date.gte.${month.start},settled_date.gte.${month.start},status.eq.expected`));
   const recurringQ = demo(supabase.from("recurring_items").select("*").in("workspace_id", scopeIds).eq("is_active", true));
+  const eventsQ = demo(supabase.from("events").select("*").in("workspace_id", scopeIds).lte("starts_at", `${addDays(today, 7)}T23:59:59+07:00`));
   const brandsQ = supabase.from("brands").select("id,workspace_id,name,status").in("workspace_id", scopeIds).eq("status", "pending_confirmation");
   const activityQ = supabase.from("activity_log").select("id,workspace_id,actor_kind,action,entity,summary,created_at")
     .in("workspace_id", scopeIds).order("created_at", { ascending: false }).limit(8);
 
   type Res = { data: unknown[] | null; error: { message: string } | null };
-  const [projectsRes, tasksRes, ledgerRes, recurringRes, brandsRes, activityRes] = (await Promise.all([
-    projectsQ, tasksQ, ledgerQ, recurringQ, brandsQ, activityQ,
+  const [projectsRes, tasksRes, ledgerRes, recurringRes, brandsRes, activityRes, eventsRes] = (await Promise.all([
+    projectsQ, tasksQ, ledgerQ, recurringQ, brandsQ, activityQ, eventsQ,
   ])) as Res[];
-  const firstError = [projectsRes, tasksRes, ledgerRes, recurringRes, brandsRes, activityRes].find((r) => r.error)?.error;
+  const firstError = [projectsRes, tasksRes, ledgerRes, recurringRes, brandsRes, activityRes, eventsRes].find((r) => r.error)?.error;
 
   const projects = (projectsRes.data ?? []) as Project[];
   const tasks = (tasksRes.data ?? []) as Task[];
@@ -42,6 +44,7 @@ export default async function Dashboard() {
   const pendingBrands = (brandsRes.data ?? []) as Pick<Brand, "id" | "workspace_id" | "name">[];
   const activity = (activityRes.data ?? []) as ActivityRow[];
 
+  const upcoming = buildCalendarItems({ events: (eventsRes.data ?? []) as CalendarEvent[], tasks: [], projects: [], ledger: [], from: today, to: addDays(today, 7) });
   const dueToday = tasks.filter((t) => t.due_date === today);
   const overdue = tasks.filter((t) => t.due_date && t.due_date < today);
   const delayedProjects = projects.filter((p) => p.due_date && p.due_date < today);
@@ -61,7 +64,7 @@ export default async function Dashboard() {
   }));
 
   const monthLabel = new Intl.DateTimeFormat("th-TH", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(month.start + "T00:00:00Z"));
-  const planned = NAV.filter((n) => ["calendar", "agents", "social", "studio", "admin", "tax"].includes(n.key));
+  const planned = NAV.filter((n) => ["agents", "social", "studio", "admin", "tax"].includes(n.key));
 
   return (
     <>
@@ -89,7 +92,7 @@ export default async function Dashboard() {
         <Stat label="Active projects" value={projects.length} hint={delayedProjects.length ? `${delayedProjects.length} past due` : "none past due"} href="/projects" tone={delayedProjects.length ? "warn" : "default"} />
         <Stat label="Tasks due today" value={dueToday.length} href="/projects" />
         <Stat label="Overdue tasks" value={overdue.length} tone={overdue.length ? "bad" : "default"} href="/projects" />
-        <Stat label="Upcoming appointments" value="—" tone="muted" hint="Calendar arrives in Phase 2" />
+        <Stat label="Appointments · next 7 days" value={upcoming.length} href="/calendar" hint={upcoming[0] ? `next: ${shortDate(upcoming[0].date)} ${upcoming[0].time ?? ""} ${upcoming[0].title}` : "none scheduled"} />
         <Stat label="Income this month" value={money(fin.income)} hint={`received ${money(fin.received)}`} href="/finance" />
         <Stat label="Expenses this month" value={money(fin.expenses)} href="/finance" />
         <Stat label="Net (management view)" value={money(fin.net)} tone={fin.net < 0 ? "bad" : "ok"} hint="before tax · not a P&L statement" />

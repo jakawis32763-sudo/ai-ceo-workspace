@@ -4,7 +4,7 @@ Personal multi-business operating system for one owner running several roles: fr
 
 **Stack:** Next.js 15 · TypeScript · Tailwind CSS v4 · Supabase (Auth, PostgreSQL, Row Level Security) · zod · Vitest
 
-## Status: Phase 1 (Foundation) complete
+## Status: Phases 1–2 complete (Foundation, Project management)
 
 Working with real database persistence:
 
@@ -13,12 +13,13 @@ Working with real database persistence:
 * Workspace switcher (All businesses / A / B / C / D) on every page
 * **CEO Dashboard**: briefing, active/delayed projects, tasks due/overdue, monthly income/expenses/net, receivables, recurring income, per-workspace management summary, recent activity
 * **My Clients**, **Brand Workspaces** (identity, colors, fonts, tone, audience, strategy, preferences, project history; Trust Home confirmation flow)
-* **Projects & WIP** list with inline status, progress and deadlines
+* **Projects & WIP**: list, drag-and-drop **Kanban**, **Timeline**, inline status, progress and deadlines
+* **Calendar**: month / week / day views merging events, task due dates, project deadlines and payment dates; events with daily/weekly/monthly repeats; rule-based **daily focus plan** (suggestions only — nothing is changed automatically)
 * **Finance**: one ledger per workspace, VAT/WHT fields, expected vs settled, receivables, recurring items (provisional village income)
 * **Settings**: company/legal details (never pre-filled), demo mode, integration status, append-only activity log
 * Responsive layout with mobile drawer navigation
 
-Modules for Phases 2–8 appear in the navigation with a phase tag and an honest "planned" page — no mock numbers.
+Modules for Phases 3–8 appear in the navigation with a phase tag and an honest "planned" page — no mock numbers.
 
 ## Quick start
 

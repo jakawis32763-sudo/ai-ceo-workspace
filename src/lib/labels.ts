@@ -1,4 +1,4 @@
-import type { BrandStatus, ClientStatus, EntryStatus, Priority, WorkStatus, WorkspaceKind } from "./types";
+import type { EventKind, EventRepeat, BrandStatus, ClientStatus, EntryStatus, Priority, WorkStatus, WorkspaceKind } from "./types";
 
 export const WORK_STATUSES: WorkStatus[] = [
   "new", "briefing", "planning", "in_progress", "review", "waiting_approval", "completed", "invoiced", "paid", "cancelled",
@@ -20,3 +20,11 @@ export const entryStatusLabel: Record<EntryStatus, string> = { expected: "Expect
 export const workspaceKindLabel: Record<WorkspaceKind, string> = {
   freelance: "Personal Freelance", studio_3d: "3D Studio", village_admin: "Village Administration", company: "Company",
 };
+
+export const EVENT_KINDS: EventKind[] = ["meeting", "filming", "editing", "content", "publishing", "admin", "printing_3d", "payment", "personal", "other"];
+export const eventKindLabel: Record<EventKind, string> = {
+  meeting: "Client meeting", filming: "Filming", editing: "Editing", content: "Content production", publishing: "Social publishing",
+  admin: "Administrative appointment", printing_3d: "3D printing", payment: "Payment due", personal: "Personal reminder", other: "Other",
+};
+export const EVENT_REPEATS: EventRepeat[] = ["none", "daily", "weekly", "monthly"];
+export const eventRepeatLabel: Record<EventRepeat, string> = { none: "Does not repeat", daily: "Daily", weekly: "Weekly", monthly: "Monthly" };

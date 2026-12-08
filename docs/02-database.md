@@ -7,6 +7,7 @@ Migrations live in `supabase/migrations` and run in filename order.
 | `20261207000100_foundation.sql` | enums, profiles, organizations, members, workspaces, access helpers, clients, brands, projects, tasks, RLS |
 | `20261207000200_finance_core_audit.sql` | ledger_entries, recurring_items, activity_log + audit trigger |
 | `20261207000300_bootstrap_and_demo.sql` | `bootstrap_owner()`, `load_demo_data()`, `clear_demo_data()` |
+| `20261208000100_calendar_events.sql` | `events` (kind, start/end, all-day, repeat none/daily/weekly/monthly), RLS, audit; demo cleanup includes events |
 
 ## Relationship diagram (Phase 1)
 
@@ -61,7 +62,7 @@ erDiagram
 
 | Phase | Tables |
 |---|---|
-| 2 | events, event_recurrence, task_comments, task_attachments, task_revisions, time_entries |
+| 2 (remaining) | task_comments, task_attachments, task_revisions, time_entries |
 | 3 | agents, agent_runs, agent_tasks (delegation graph), approval_requests, memories, memory_events |
 | 4 | documents (quotation/invoice/receipt/tax invoice/PO), document_lines, document_sequences, tax_certificates, files |
 | 5 | social_accounts, posts, post_variants, publish_attempts, media_assets, metrics_daily |

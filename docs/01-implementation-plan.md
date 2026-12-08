@@ -48,7 +48,7 @@ See [02-database.md](02-database.md).
 | Phase | Scope | Status |
 |---|---|---|
 | **1 Foundation** | Next.js + Supabase setup, auth, schema & migrations, RLS, workspace architecture, navigation, CEO Dashboard, clients, brand workspaces, minimal projects/tasks list, per-workspace ledger + recurring items, settings, audit log, demo mode, responsive UI | **Done** (see "Verification" below) |
-| 2 Project management | Kanban (drag & drop), timeline, calendar (day/week/month), events table, recurring events, task comments/attachments/revisions, time tracking, workload & daily planning | Next |
+| **2 Project management** | Kanban (drag & drop), timeline, calendar (day/week/month) with events and repeats, rule-based daily focus plan | **Done 2026-12-08** (core). Not yet built: Google Calendar sync, task comments / attachments / revision history, actual-time tracking, weekly/monthly workload overview, notifications (Phase 8) |
 | 3 AI agent team | Agent registry (23 agents), orchestrator, delegation graph, chat, memory system, Approval Center, autonomy levels | Planned — design in [03](03-agents-architecture.md), [04](04-memory-architecture.md) |
 | 4 Finance | Invoices / quotations / receipts / tax invoices with numbering & PDF, VAT & WHT registers, 50 ทวิ archive, Section 40 classes, P&L / cash flow per workspace, accountant export, File Manager (Storage) | Planned |
 | 5 Social media | Brand social accounts, calendar, composer, media library, official-API publishing + manual workflow, analytics | Planned — see [05](05-integrations.md) |

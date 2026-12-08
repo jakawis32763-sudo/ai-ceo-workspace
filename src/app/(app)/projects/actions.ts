@@ -42,3 +42,14 @@ export async function setStatus(fd: FormData) {
   await supabase.from(table).update({ status }).eq("id", String(fd.get("id")));
   refresh();
 }
+
+/** Used by drag-and-drop. Returns whether the database accepted the change. */
+export async function moveCard(table: "projects" | "tasks", id: string, status: string): Promise<{ ok: boolean }> {
+  if (table !== "projects" && table !== "tasks") return { ok: false };
+  if (!(WORK_STATUSES as string[]).includes(status)) return { ok: false };
+  const { supabase } = await getAppContext();
+  const { data, error } = await supabase.from(table).update({ status }).eq("id", id).select("id");
+  if (error || !data?.length) return { ok: false };
+  refresh();
+  return { ok: true };
+}
