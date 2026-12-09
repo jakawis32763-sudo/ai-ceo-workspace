@@ -1,7 +1,7 @@
 import { getAppContext } from "@/lib/context";
 import { serverEnv } from "@/lib/env";
 import { dateTime } from "@/lib/format";
-import { workspaceKindLabel } from "@/lib/labels";
+import { workspaceTypeLabel } from "@/lib/labels";
 import type { ActivityRow } from "@/lib/types";
 import { ActionForm, Checkbox, Field, SubmitButton } from "@/components/forms";
 import { Badge, Card, Empty, PageHeader, WsTag } from "@/components/ui";
@@ -28,7 +28,7 @@ export default async function SettingsPage() {
       <PageHeader title="Settings" subtitle={org.name} />
       <div className="grid gap-4 xl:grid-cols-2">
         {workspaces.map((w) => (
-          <Card key={w.id} title={<span className="flex items-center gap-2"><WsTag code={w.code} />{w.name}<Badge>{workspaceKindLabel[w.kind]}</Badge></span>}>
+          <Card key={w.id} title={<span className="flex items-center gap-2"><WsTag code={w.code} />{w.name}<Badge>{workspaceTypeLabel(w)}</Badge></span>}>
             <ActionForm action={saveWorkspaceDetails} className="grid gap-3 sm:grid-cols-2">
               <input type="hidden" name="$id" value={w.id} />
               <Field name="legal_name" label="Legal / display name on documents" defaultValue={w.legal_name} className="sm:col-span-2" />

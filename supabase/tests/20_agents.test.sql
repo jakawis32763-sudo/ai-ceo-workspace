@@ -15,7 +15,6 @@ end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000d4');
 select public.bootstrap_owner('Agents HQ') as org \gset
 select id as ws_a from public.workspaces where code = 'A' \gset
-select id as ws_c from public.workspaces where code = 'C' \gset
 reset role;
 insert into public.org_members (org_id, user_id, role) values (:'org', '00000000-0000-0000-0000-0000000000e5', 'editor');
 insert into public.workspace_members (workspace_id, user_id, role) values (:'ws_a', '00000000-0000-0000-0000-0000000000e5', 'editor');
@@ -72,15 +71,17 @@ begin
 end $$;
 reset role;
 
--- 3. editor cannot touch the village workspace (C) ---------------------------------------------
+-- 3. editor cannot touch the village workspace (F) ---------------------------------------------
+select id as ws_f from public.workspaces where code = 'F' and org_id = :'org' \gset
+select set_config('t.ws_f', :'ws_f', false) \gset
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e5');
 do $$
 declare n int;
 begin
   begin
     insert into public.agent_tasks (workspace_id, plan_id, agent_key, title, instruction)
-      values ((select id from public.workspaces where code = 'C'), gen_random_uuid(), 'content_creator', 't', 'i');
-    assert false, 'editor must not create tasks in C';
+      values (current_setting('t.ws_f')::uuid, gen_random_uuid(), 'content_creator', 't', 'i');
+    assert false, 'editor must not create tasks in F';
   exception when insufficient_privilege then null;
   end;
   assert (select count(*) from public.workspaces) = 1, 'editor sees workspace A only';

@@ -24,8 +24,10 @@ select public.bootstrap_owner('Jah HQ') as org \gset
 do $$
 declare n int;
 begin
-  assert (select count(*) from public.workspaces) = 4, 'four workspaces';
-  assert (select string_agg(code, '' order by code) from public.workspaces) = 'ABCD', 'codes A-D';
+  assert (select count(*) from public.workspaces) = 7, 'seven workspaces';
+  assert (select string_agg(code, '' order by code) from public.workspaces) = 'ABCDEFG', 'codes A-G';
+  assert (select string_agg(w.code, '' order by w.code) from public.brands b join public.workspaces w on w.id = b.workspace_id
+           where b.name in ('Fairy Nails & Spa', 'Kwanjai Farm', 'Baan Suksamran Phetchaburi')) = 'BCE', 'one workspace per business';
   assert (select count(*) from public.brands) = 9, 'nine initial brands';
   assert not exists (select 1 from public.brands where name ilike '%fairy cafe%'), 'Fairy Cafe excluded';
   assert (select status from public.brands where name = 'The Trust Home') = 'active', 'Trust Home confirmed active';

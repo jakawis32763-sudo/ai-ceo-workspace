@@ -10,9 +10,9 @@ end $$;
 select o.id as org from public.organizations o join public.org_members m on m.org_id = o.id
   where m.user_id = '00000000-0000-0000-0000-0000000000d4' and m.role = 'owner' limit 1 \gset
 select id as ws_a from public.workspaces where org_id = :'org' and code = 'A' \gset
-select id as ws_c from public.workspaces where org_id = :'org' and code = 'C' \gset
+select id as ws_f from public.workspaces where org_id = :'org' and code = 'F' \gset
 
-select set_config('t.ws_c', :'ws_c', false) \gset
+select set_config('t.ws_f', :'ws_f', false) \gset
 
 -- 1. only the owner can set the budget; defaults match the plan; nobody can delete it ------------
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e5');
@@ -77,9 +77,9 @@ begin
   assert id1 is not null, 'editor can record usage in own workspace';
   assert (select count(*) from public.ai_usage) = 1, 'usage row stored';
   begin
-    perform public.record_ai_usage((select org_id from public.workspaces where code = 'A' limit 1), current_setting('t.ws_c')::uuid,
+    perform public.record_ai_usage((select org_id from public.workspaces where code = 'A' limit 1), current_setting('t.ws_f')::uuid,
             'x', 'light', 'm', 1, 1, 0, true, 'h2', null);
-    assert false, 'editor must not record usage against workspace C';
+    assert false, 'editor must not record usage against workspace F';
   exception when insufficient_privilege then null;
   end;
   begin

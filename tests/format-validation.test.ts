@@ -1,3 +1,4 @@
+import { workspaceTypeLabel } from "@/lib/labels";
 import { describe, expect, it } from "vitest";
 import { addDays, monthRange, todayISO } from "@/lib/format";
 import { brandSchema, clientSchema, ledgerSchema, projectSchema } from "@/lib/validation";
@@ -44,5 +45,13 @@ describe("validation", () => {
   });
   it("does not allow an income class on expenses", () => {
     expect(ledgerSchema.safeParse({ ...entry, entry_type: "expense", income_class: "40(2)" }).success).toBe(false);
+  });
+});
+
+describe("workspace type label", () => {
+  it("names client businesses apart from the owner's own freelance workspace", () => {
+    expect(workspaceTypeLabel({ kind: "freelance", code: "A" })).toBe("Personal Freelance");
+    expect(workspaceTypeLabel({ kind: "freelance", code: "B" })).toBe("Client business");
+    expect(workspaceTypeLabel({ kind: "company", code: "D" })).toBe("Company");
   });
 });

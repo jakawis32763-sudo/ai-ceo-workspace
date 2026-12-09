@@ -10,6 +10,7 @@ Migrations live in `supabase/migrations` and run in filename order.
 | `20261208000100_calendar_events.sql` | `events` (kind, start/end, all-day, repeat none/daily/weekly/monthly), RLS, audit; demo cleanup includes events |
 | `20261208000200_api_grants.sql` | explicit privileges for the `authenticated` role (works even if the project was created without automatic API grants); audit log stays read-only |
 | `20261210000100_ai_budget.sql` | `ai_budget_settings` (owner-only), append-only `ai_usage` ledger written only by `record_ai_usage()`, approval revisions (`revision_requested`, `revision_of`, `revision_no`) |
+| `20261211000100_seven_workspaces.sql` | first sign-in creates seven workspaces (A–G), one per business; existing organizations are not changed |
 | `20261209000100_agents_memory_approvals.sql` | Phase 3: `agent_settings`, `conversations`, `messages` (append-only), `agent_tasks`, `approval_requests` (decision is final, content immutable, only owner/admin decide), `memories` (agent inferences are born `proposed`), RLS, audit |
 
 ## Relationship diagram (Phase 1)

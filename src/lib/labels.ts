@@ -20,6 +20,10 @@ export const entryStatusLabel: Record<EntryStatus, string> = { expected: "Expect
 export const workspaceKindLabel: Record<WorkspaceKind, string> = {
   freelance: "Personal Freelance", studio_3d: "3D Studio", village_admin: "Village Administration", company: "Company",
 };
+// Client businesses share the freelance kind (same agents); only workspace A is the owner's own.
+export function workspaceTypeLabel(w: { kind: WorkspaceKind; code: string }): string {
+  return w.kind === "freelance" && w.code !== "A" ? "Client business" : workspaceKindLabel[w.kind];
+}
 
 export const EVENT_KINDS: EventKind[] = ["meeting", "filming", "editing", "content", "publishing", "admin", "printing_3d", "payment", "personal", "other"];
 export const eventKindLabel: Record<EventKind, string> = {
