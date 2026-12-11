@@ -6,6 +6,7 @@ export type NavItem = {
 // `built: true` only for modules backed by real persistence today.
 export const NAV: NavItem[] = [
   { key: "dashboard", href: "/dashboard", label: "CEO Dashboard", labelTh: "แดชบอร์ด", icon: "LayoutDashboard", phase: 1, built: true, summary: "Command center" },
+  { key: "businesses", href: "/businesses", label: "Businesses", labelTh: "ธุรกิจ", icon: "Building2", phase: 9, built: true, summary: "Business profiles, members and roles" },
   { key: "agents", href: "/agents", label: "AI Agent Team", labelTh: "ทีม AI", icon: "Bot", phase: 3, built: true, summary: "23 specialised agents coordinated by an orchestrator" },
   { key: "workflows", href: "/workflows", label: "Workflows", labelTh: "เวิร์กโฟลว์", icon: "Workflow", phase: 8, built: true, summary: "Visual workflow builder: draft, publish, version and run" },
   { key: "approvals", href: "/approvals", label: "Approval Center", labelTh: "ศูนย์อนุมัติ", icon: "ShieldCheck", phase: 3, built: true, summary: "Owner decisions on consequential actions" },
@@ -33,9 +34,7 @@ export const NAV: NavItem[] = [
     summary: "Supabase Storage with per-workspace buckets and evidence links.",
     planned: ["Per-workspace private storage", "Attach evidence to ledger entries and tasks", "Brand media libraries"] },
   { key: "memory", href: "/memory", label: "Knowledge & Memory", labelTh: "ความจำ AI", icon: "Brain", phase: 3, built: true, summary: "Inspectable, editable memory" },
-  { key: "reports", href: "/reports", label: "Reports", labelTh: "รายงาน", icon: "FileBarChart", phase: 4, built: false,
-    summary: "Monthly / quarterly / annual reports — formal reports are always per workspace.",
-    planned: ["Profit & loss per workspace", "Income by client and business", "Cash flow", "Separate consolidated management summary"] },
+  { key: "reports", href: "/reports", label: "Executive Report", labelTh: "รายงานผู้บริหาร", icon: "FileBarChart", phase: 9, built: true, summary: "Consolidated management summary across businesses; formal reports stay per workspace" },
   { key: "settings", href: "/settings", label: "Settings", labelTh: "ตั้งค่า", icon: "Settings", phase: 1, built: true, summary: "Workspaces, demo mode, audit log" },
 ];
 

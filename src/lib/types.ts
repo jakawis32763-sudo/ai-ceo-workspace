@@ -22,7 +22,7 @@ export interface Workspace {
   id: string; org_id: string; kind: WorkspaceKind; code: string; name: string; name_th: string | null;
   legal_name: string | null; tax_id: string | null; address: string | null; phone: string | null;
   email: string | null; vat_registered: boolean; currency: string; is_active: boolean; sort_order: number;
-  sensitive_data_enabled: boolean; settings: Record<string, unknown>;
+  sensitive_data_enabled: boolean; settings: Record<string, unknown>; business_key?: string | null;
 }
 export interface Client {
   id: string; workspace_id: string; name: string; name_en: string | null; contact_name: string | null;
