@@ -1,6 +1,6 @@
 # 05 · API integrations
 
-Status today: **only Supabase is integrated.** Every other integration below is planned, and its UI says "not connected" (Settings → Integrations).
+Status today: **Supabase and signed inbound webhooks are integrated** (see 15-production-readiness.md); Anthropic is used through the budget guard. Every other integration below is planned, and its UI says "not connected" (Settings → Integrations).
 
 ## Principles
 

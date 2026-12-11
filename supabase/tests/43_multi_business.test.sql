@@ -1,16 +1,16 @@
 -- Milestone 4 behaviour tests: business identity, profile, memberships, isolation between businesses.
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-0000000000c1', 'biz-owner@example.test'),
-  ('00000000-0000-0000-0000-0000000000c2', 'biz-fairy-admin@example.test'),
-  ('00000000-0000-0000-0000-0000000000c3', 'biz-fairy-editor@example.test'),
-  ('00000000-0000-0000-0000-0000000000c4', 'biz-new@example.test'),
-  ('00000000-0000-0000-0000-0000000000c5', 'biz-outsider@example.test');
+  ('00000000-0000-0000-0000-0000000043c1', 'biz-owner@example.test'),
+  ('00000000-0000-0000-0000-0000000043c2', 'biz-fairy-admin@example.test'),
+  ('00000000-0000-0000-0000-0000000043c3', 'biz-fairy-editor@example.test'),
+  ('00000000-0000-0000-0000-0000000043c4', 'biz-new@example.test'),
+  ('00000000-0000-0000-0000-0000000043c5', 'biz-outsider@example.test');
 create or replace function pg_temp.as_user(p uuid) returns void language plpgsql as $$
 begin perform set_config('request.jwt.claim.sub', coalesce(p::text, ''), false); execute 'set role authenticated'; end $$;
 
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000043c1');
 select public.bootstrap_owner('Biz HQ');
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000c5');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000043c5');
 select public.bootstrap_owner('Biz Outsider');
 reset role;
 create temp table ctx43 (k text primary key, v uuid);
@@ -34,7 +34,7 @@ end $$;
 select set_config('request.jwt.claim.sub', '', false);
 
 -- 2. members: workspace admin of Fairy (B) ------------------------------------------------------------------
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000043c1');
 do $$
 declare b uuid := (select v from ctx43 where k = 'ws_b');
 begin
@@ -47,14 +47,14 @@ begin
   assert (select count(*) from public.list_workspace_members(b)) = 2, 'list shows the org owner and the new admin';
 end $$;
 
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000c2');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000043c2');
 do $$
 declare b uuid := (select v from ctx43 where k = 'ws_b'); c uuid := (select v from ctx43 where k = 'ws_c');
 begin
   assert public.add_workspace_member(b, 'biz-fairy-editor@example.test', 'editor') = true, 'workspace admin adds an editor';
   begin perform public.add_workspace_member(b, 'biz-new@example.test', 'admin'); assert false, 'workspace admin cannot grant admin';
   exception when insufficient_privilege then null; end;
-  begin insert into public.workspace_members (workspace_id, user_id, role) values (b, '00000000-0000-0000-0000-0000000000c4', 'admin'); assert false, 'direct admin grant is blocked by policy';
+  begin insert into public.workspace_members (workspace_id, user_id, role) values (b, '00000000-0000-0000-0000-0000000043c4', 'admin'); assert false, 'direct admin grant is blocked by policy';
   exception when insufficient_privilege then null; end;
   begin perform public.add_workspace_member(c, 'biz-new@example.test', 'viewer'); assert false, 'admin of Fairy cannot manage Kwanjai';
   exception when insufficient_privilege then null; end;
@@ -68,12 +68,12 @@ begin
   exception when insufficient_privilege then null; end;
   begin update public.workspaces set business_key = 'kwanjai_farm' where id = b; assert false, 'only the org owner changes business identity';
   exception when insufficient_privilege or unique_violation then null; end;
-  update public.workspace_members set role = 'viewer' where workspace_id = b and user_id = '00000000-0000-0000-0000-0000000000c3';
-  assert (select role from public.workspace_members where workspace_id = b and user_id = '00000000-0000-0000-0000-0000000000c3') = 'viewer', 'admin can demote an editor';
+  update public.workspace_members set role = 'viewer' where workspace_id = b and user_id = '00000000-0000-0000-0000-0000000043c3';
+  assert (select role from public.workspace_members where workspace_id = b and user_id = '00000000-0000-0000-0000-0000000043c3') = 'viewer', 'admin can demote an editor';
 end $$;
 
 -- 3. editor / viewer cannot manage; isolation ------------------------------------------------------------------
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000c3');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000043c3');
 do $$
 declare b uuid := (select v from ctx43 where k = 'ws_b');
 begin
@@ -86,7 +86,7 @@ begin
   assert (select count(*) from public.workspaces) = 1, 'a member sees only their own business';
   assert (select count(*) from public.projects) = 0 and (select count(*) from public.ledger_entries) = 0, 'no foreign data';
 end $$;
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000c5');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000043c5');
 do $$
 begin
   begin perform public.add_workspace_member((select v from ctx43 where k = 'ws_b'), 'biz-new@example.test', 'viewer'); assert false, 'outsider cannot add';
@@ -101,3 +101,5 @@ begin
   assert (select count(*) from public.activity_log where entity = 'workspace_members' and workspace_id = (select v from ctx43 where k = 'ws_b')) = 3, 'add admin, add editor and demote are audited; refused attempts leave no trace';
   assert (select settings -> 'profile' ->> 'openingHours' from public.workspaces where id = (select v from ctx43 where k = 'ws_b')) = '9-18', 'profile stored under settings.profile';
 end $$;
+
+\echo 'ALL DATABASE TESTS PASSED'

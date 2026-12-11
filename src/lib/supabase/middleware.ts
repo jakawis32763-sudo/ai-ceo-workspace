@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { isSupabaseConfigured, publicEnv } from "@/lib/env";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/setup"];
+// /api/* below authenticate themselves (HMAC signature or bearer secret); they never use a browser session.
+const PUBLIC_PATHS = ["/login", "/auth", "/setup", "/api/webhooks", "/api/workflows/tick", "/api/health", "/api/ready"];
 
 export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname;

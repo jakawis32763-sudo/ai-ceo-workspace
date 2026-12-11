@@ -1,8 +1,8 @@
 -- Milestone 2 behaviour tests: drafts (revision check, isolation) and version switching. Plain SQL (PGlite compatible).
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-0000000000a1', 'draft-owner@example.test'),
-  ('00000000-0000-0000-0000-0000000000a2', 'draft-viewer@example.test'),
-  ('00000000-0000-0000-0000-0000000000a3', 'draft-outsider@example.test');
+  ('00000000-0000-0000-0000-0000000041a1', 'draft-owner@example.test'),
+  ('00000000-0000-0000-0000-0000000041a2', 'draft-viewer@example.test'),
+  ('00000000-0000-0000-0000-0000000041a3', 'draft-outsider@example.test');
 
 create or replace function pg_temp.as_user(p uuid) returns void language plpgsql as $$
 begin
@@ -10,20 +10,20 @@ begin
   execute 'set role authenticated';
 end $$;
 
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000041a1');
 select public.bootstrap_owner('Draft HQ');
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000041a3');
 select public.bootstrap_owner('Draft Outsider');
 reset role;
 insert into public.workspace_members (workspace_id, user_id, role)
-  select w.id, '00000000-0000-0000-0000-0000000000a2', 'viewer' from public.workspaces w
+  select w.id, '00000000-0000-0000-0000-0000000041a2', 'viewer' from public.workspaces w
    join public.organizations o on o.id = w.org_id where o.name = 'Draft HQ' and w.code = 'A';
 create temp table ctx41 (k text primary key, v uuid);
 grant all on ctx41 to authenticated;
 insert into ctx41 select 'ws_a', w.id from public.workspaces w join public.organizations o on o.id = w.org_id where o.name = 'Draft HQ' and w.code = 'A';
 
 -- 1. revision-checked saves ----------------------------------------------------------------------------
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000041a1');
 do $$
 declare wf uuid; r int;
 begin
@@ -44,7 +44,7 @@ end $$;
 reset role;
 
 -- 2. who can read / write ------------------------------------------------------------------------------------
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000a2');   -- viewer
+select pg_temp.as_user('00000000-0000-0000-0000-0000000041a2');   -- viewer
 do $$
 declare wf uuid := (select v from ctx41 where k = 'wf');
 begin
@@ -55,7 +55,7 @@ begin
   assert (select graph ->> 'x' from public.workflow_drafts) is null, 'viewer direct update changed nothing';
 end $$;
 reset role;
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');   -- outsider
+select pg_temp.as_user('00000000-0000-0000-0000-0000000041a3');   -- outsider
 do $$
 declare wf uuid := (select v from ctx41 where k = 'wf');
 begin
@@ -66,7 +66,7 @@ end $$;
 reset role;
 
 -- 3. version switching + drafts are not audit noise -----------------------------------------------------------
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000041a1');
 do $$
 declare wf uuid := (select v from ctx41 where k = 'wf'); v1 public.workflow_versions; v2 public.workflow_versions;
 begin

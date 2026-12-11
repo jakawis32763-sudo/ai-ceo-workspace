@@ -17,10 +17,11 @@ export interface WorkflowStore {
 
 const cut = (s: string | undefined) => (s ? s.slice(0, 500) : null);
 
-export function supabaseStore(supabase: SupabaseClient): WorkflowStore {
+/** `system: true` is for the service-role client (tick / webhook): it claims through the service_role-only function, which has no per-user check. */
+export function supabaseStore(supabase: SupabaseClient, opts: { system?: boolean } = {}): WorkflowStore {
   return {
     async claim(executionId, worker, leaseSeconds) {
-      const { data, error } = await supabase.rpc("claim_workflow_execution", {
+      const { data, error } = await supabase.rpc(opts.system ? "system_claim_workflow_execution" : "claim_workflow_execution", {
         p_execution: executionId, p_worker: worker, p_lease_seconds: leaseSeconds,
       });
       if (error) throw new Error(`claim failed: ${error.message}`);

@@ -1,8 +1,8 @@
 -- Milestone 3 behaviour tests: agent runs (isolation, state machine, idempotency, audit) and agent configuration limits.
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-0000000000b1', 'agent-owner@example.test'),
-  ('00000000-0000-0000-0000-0000000000b2', 'agent-viewer@example.test'),
-  ('00000000-0000-0000-0000-0000000000b3', 'agent-outsider@example.test');
+  ('00000000-0000-0000-0000-0000000042b1', 'agent-owner@example.test'),
+  ('00000000-0000-0000-0000-0000000042b2', 'agent-viewer@example.test'),
+  ('00000000-0000-0000-0000-0000000042b3', 'agent-outsider@example.test');
 
 create or replace function pg_temp.as_user(p uuid) returns void language plpgsql as $$
 begin
@@ -10,13 +10,13 @@ begin
   execute 'set role authenticated';
 end $$;
 
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000042b1');
 select public.bootstrap_owner('Agent HQ');
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000b3');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000042b3');
 select public.bootstrap_owner('Agent Outsider');
 reset role;
 insert into public.workspace_members (workspace_id, user_id, role)
-  select w.id, '00000000-0000-0000-0000-0000000000b2', 'viewer' from public.workspaces w
+  select w.id, '00000000-0000-0000-0000-0000000042b2', 'viewer' from public.workspaces w
    join public.organizations o on o.id = w.org_id where o.name = 'Agent HQ' and w.code = 'A';
 create temp table ctx42 (k text primary key, v uuid);
 grant all on ctx42 to authenticated;
@@ -25,7 +25,7 @@ insert into ctx42 select 'ws_a', w.id from public.workspaces w join public.organ
 insert into ctx42 select 'ws_b', w.id from public.workspaces w join public.organizations o on o.id = w.org_id where o.name = 'Agent HQ' and w.code = 'B';
 
 -- 1. owner records runs; state machine -----------------------------------------------------------------
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000042b1');
 do $$
 declare r uuid; st text;
 begin
@@ -66,7 +66,7 @@ begin
 end $$;
 
 -- 2. isolation ------------------------------------------------------------------------------------------
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000b2');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000042b2');
 do $$
 begin
   assert (select count(*) from public.agent_runs) = 1, 'a workspace viewer can read runs of that workspace';
@@ -76,7 +76,7 @@ begin
     assert false, 'viewers cannot create runs';
   exception when insufficient_privilege then null; end;
 end $$;
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000b3');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000042b3');
 do $$
 begin
   assert (select count(*) from public.agent_runs) = 0, 'another organisation sees nothing';
@@ -97,7 +97,7 @@ begin
 end $$;
 
 -- 4. configuration limits --------------------------------------------------------------------------------
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000042b1');
 do $$
 declare o uuid := (select v from ctx42 where k = 'org');
 begin
@@ -112,10 +112,12 @@ begin
   begin update public.agent_settings set instructions_extra = repeat('x', 1501) where org_id = o and agent_key = 'content_writer'; assert false, 'instructions bounded';
   exception when check_violation then null; end;
 end $$;
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000b2');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000042b2');
 update public.agent_settings set tools = array['workspace.memory'] where agent_key = 'content_writer';
 reset role;
 do $$
 begin
   assert (select tools from public.agent_settings where agent_key = 'content_writer') = array['workspace.tasks'], 'a workspace viewer cannot change agent configuration';
 end $$;
+
+\echo 'ALL DATABASE TESTS PASSED'

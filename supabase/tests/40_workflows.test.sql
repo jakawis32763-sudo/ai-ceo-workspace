@@ -2,10 +2,10 @@
 -- Plain SQL / DO blocks only (no psql meta-commands) so it also runs under PGlite.
 
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-0000000000f1', 'wf-owner@example.test'),
-  ('00000000-0000-0000-0000-0000000000f2', 'wf-editor@example.test'),
-  ('00000000-0000-0000-0000-0000000000f3', 'wf-viewer@example.test'),
-  ('00000000-0000-0000-0000-0000000000f4', 'wf-outsider@example.test');
+  ('00000000-0000-0000-0000-0000000040f1', 'wf-owner@example.test'),
+  ('00000000-0000-0000-0000-0000000040f2', 'wf-editor@example.test'),
+  ('00000000-0000-0000-0000-0000000040f3', 'wf-viewer@example.test'),
+  ('00000000-0000-0000-0000-0000000040f4', 'wf-outsider@example.test');
 
 create or replace function pg_temp.as_user(p uuid) returns void language plpgsql as $$
 begin
@@ -14,16 +14,16 @@ begin
 end $$;
 
 -- owner org with workspaces; editor/viewer only in workspace A; outsider has their own org
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000040f1');
 select public.bootstrap_owner('Workflow HQ');
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f4');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000040f4');
 select public.bootstrap_owner('Outsider Co');
 reset role;
 insert into public.workspace_members (workspace_id, user_id, role)
-  select w.id, '00000000-0000-0000-0000-0000000000f2', 'editor' from public.workspaces w
+  select w.id, '00000000-0000-0000-0000-0000000040f2', 'editor' from public.workspaces w
    join public.organizations o on o.id = w.org_id where o.name = 'Workflow HQ' and w.code = 'A';
 insert into public.workspace_members (workspace_id, user_id, role)
-  select w.id, '00000000-0000-0000-0000-0000000000f3', 'viewer' from public.workspaces w
+  select w.id, '00000000-0000-0000-0000-0000000040f3', 'viewer' from public.workspaces w
    join public.organizations o on o.id = w.org_id where o.name = 'Workflow HQ' and w.code = 'A';
 
 create temp table ctx (k text primary key, v uuid);
@@ -32,8 +32,8 @@ insert into ctx select 'ws_a', w.id from public.workspaces w join public.organiz
 insert into ctx select 'ws_b', w.id from public.workspaces w join public.organizations o on o.id = w.org_id where o.name = 'Workflow HQ' and w.code = 'B';
 
 -- 1. definitions + immutable versions -------------------------------------------------------
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000e0'::uuid) where false;
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000040e0'::uuid) where false;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000040f2');
 do $$
 declare ws uuid := (select v from ctx where k = 'ws_a'); wf uuid; v1 public.workflow_versions; v2 public.workflow_versions;
 begin
@@ -69,7 +69,7 @@ end $$;
 reset role;
 
 -- 2. triggers are workspace-bound ----------------------------------------------------------------
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000040f2');
 do $$
 declare wf uuid := (select v from ctx where k = 'wf'); ws uuid := (select v from ctx where k = 'ws_a');
 begin
@@ -78,7 +78,7 @@ begin
   exception when check_violation then null; end;
 end $$;
 reset role;
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000040f1');
 do $$
 declare wf uuid := (select v from ctx where k = 'wf'); wsb uuid := (select v from ctx where k = 'ws_b');
 begin
@@ -88,7 +88,7 @@ end $$;
 reset role;
 
 -- 3. idempotent enqueue, state machine, claim, lease, concurrency --------------------------------
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000040f2');
 do $$
 declare wf uuid := (select v from ctx where k = 'wf'); a record; b record; c record; e1 uuid; e2 uuid; got public.workflow_executions;
 begin
@@ -136,7 +136,7 @@ end $$;
 reset role;
 
 -- 4. only ACTIVE workflows accept executions --------------------------------------------------------
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000040f2');
 do $$
 declare wf uuid := (select v from ctx where k = 'wf');
 begin
@@ -152,7 +152,7 @@ end $$;
 reset role;
 
 -- 5. step runs: one per (execution, key), terminal steps frozen ------------------------------------
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000040f2');
 do $$
 declare ws uuid := (select v from ctx where k = 'ws_a'); e2 uuid := (select v from ctx where k = 'e2'); s uuid;
 begin
@@ -174,7 +174,7 @@ end $$;
 reset role;
 
 -- 6. roles and cross-workspace isolation ---------------------------------------------------------------
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f3');   -- viewer
+select pg_temp.as_user('00000000-0000-0000-0000-0000000040f3');   -- viewer
 do $$
 declare wf uuid := (select v from ctx where k = 'wf');
 begin
@@ -188,14 +188,14 @@ begin
   exception when insufficient_privilege then null; end;
 end $$;
 reset role;
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');   -- editor: member of A only
+select pg_temp.as_user('00000000-0000-0000-0000-0000000040f2');   -- editor: member of A only
 do $$
 begin
   begin insert into public.workflows (workspace_id, name) values ((select v from ctx where k = 'ws_b'), 'sneaky'); assert false, 'editor cannot write to workspace B';
   exception when insufficient_privilege then null; end;
 end $$;
 reset role;
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f4');   -- outsider with their own org
+select pg_temp.as_user('00000000-0000-0000-0000-0000000040f4');   -- outsider with their own org
 do $$
 declare wf uuid := (select v from ctx where k = 'wf');
 begin
@@ -225,7 +225,7 @@ begin
   assert (select count(*) from public.activity_log where entity = 'workflow_executions' and entity_id = e1) = 5,
          'enqueued, running, queued, running, completed (lease recovery keeps the same status, so it is not logged)';
 end $$;
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000040f2');
 do $$
 begin
   begin insert into public.activity_log (entity, action) values ('workflows', 'forged'); assert false, 'users cannot write the audit log';
