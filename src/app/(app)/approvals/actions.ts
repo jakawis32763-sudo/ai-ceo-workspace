@@ -3,7 +3,24 @@
 import { revalidatePath } from "next/cache";
 import { getAppContext } from "@/lib/context";
 import { dbError } from "@/lib/actions";
+import { randomUUID } from "node:crypto";
+import { settleRunForApproval } from "@/lib/agents/orchestration/run-agent";
+import { runExecution, supabaseStore } from "@/lib/workflows";
 import type { FormState } from "@/lib/validation";
+
+/**
+ * An agent run behind this approval is released or closed; a workflow waiting on it continues (or fails the step).
+ * Best effort: the decision itself is already saved and must never be undone by a failure here.
+ */
+async function continueAfterApproval(supabase: Awaited<ReturnType<typeof getAppContext>>["supabase"], approvalId: string, decision: "approved" | "rejected") {
+  try {
+    const settled = await settleRunForApproval(supabase, approvalId, decision);
+    if (settled?.workflowExecutionId) {
+      await runExecution(supabaseStore(supabase), settled.workflowExecutionId, { worker: `approval-${randomUUID()}`, supabase });
+      revalidatePath("/workflows");
+    }
+  } catch (e) { console.error("[approvals] could not continue the agent run", e); }
+}
 
 /** Owner decision on an approval request. The database allows only owners/admins to decide, once. */
 export async function decideApproval(_: FormState, fd: FormData): Promise<FormState> {
@@ -31,6 +48,10 @@ export async function decideApproval(_: FormState, fd: FormData): Promise<FormSt
         }).eq("id", data.task_id);
       }
     }
+    else {
+      // A tracked agent run has no task to re-queue: a revision request closes it as rejected so nothing waits forever.
+      await continueAfterApproval(supabase, id, "rejected");
+    }
     revalidatePath("/approvals"); revalidatePath("/agents/tasks"); revalidatePath("/dashboard");
     return { ok: true, message: "Revision requested. Run the task again from Task plans." };
   }
@@ -46,7 +67,9 @@ export async function decideApproval(_: FormState, fd: FormData): Promise<FormSt
       content, source: approved ? "approval" : "rejection", source_ref: data.id, status: "approved",
     });
   }
+  await continueAfterApproval(supabase, id, decision);
   revalidatePath("/approvals");
+  revalidatePath("/agents/manager");
   revalidatePath("/memory");
   revalidatePath("/dashboard");
   return { ok: true, message: decision === "approved" ? "Approved." : "Rejected." };

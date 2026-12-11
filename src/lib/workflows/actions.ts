@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { createTaskParams, logParams } from "./action-specs";
-import { PermanentError, type ActionRegistry, type ActionSpec, type JsonObject } from "./types";
+import { createTaskParams, logParams, runAgentParams } from "./action-specs";
+import { getAgent } from "../agents/registry";
+import { runAgent } from "../agents/orchestration/run-agent";
+import type { Workspace } from "../types";
+import { AwaitApprovalError, PermanentError, type ActionRegistry, type ActionSpec, type JsonObject } from "./types";
 
 function defineAction<P>(spec: { params: z.ZodType<P>; run: (ctx: import("./types").ActionContext, p: P) => Promise<JsonObject> }): ActionSpec {
   return spec as unknown as ActionSpec;
@@ -46,6 +49,31 @@ export const DEFAULT_ACTIONS: ActionRegistry = {
         throw new Error(`task insert failed: ${error.message}`);
       }
       return { taskId: id };
+    },
+  }),
+
+  run_agent: defineAction({
+    params: runAgentParams,
+    run: async (ctx, p) => {
+      const agent = getAgent(p.agent);
+      if (!agent) throw new PermanentError(`unknown agent "${p.agent}"`);
+      const { data: ws } = await ctx.supabase.from("workspaces").select("*").eq("id", ctx.workspaceId).maybeSingle();
+      if (!ws) throw new PermanentError("workspace not found");
+      const workspace = ws as Workspace;
+      const { data: settings } = await ctx.supabase.from("agent_settings").select("*").eq("org_id", workspace.org_id).eq("agent_key", agent.key).maybeSingle();
+      const out = await runAgent({
+        supabase: ctx.supabase, orgId: workspace.org_id, workspace, agent, settings, instruction: p.instruction, source: "workflow",
+        brandId: p.brandId ?? null, workflowExecutionId: ctx.executionId, stepKey: ctx.stepKey,
+        // The attempt is part of the key: a retry after a failure is a new run, a resume after approval is the same run.
+        idempotencyKey: `${ctx.idempotencyKey}:a${ctx.attempt}`,
+      });
+      switch (out.status) {
+        case "succeeded": return { runId: out.runId, text: out.text.slice(0, 4000), approved: false };
+        case "awaiting_approval": throw new AwaitApprovalError(out.approvalId, `waiting for the owner to approve ${agent.name}'s output`);
+        case "rejected": throw new PermanentError(out.error);
+        case "denied": throw new PermanentError(out.error);
+        case "failed": if (out.retryable) throw new Error(out.error); throw new PermanentError(out.error);
+      }
     },
   }),
 };

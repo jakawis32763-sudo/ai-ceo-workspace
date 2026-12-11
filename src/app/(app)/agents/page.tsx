@@ -33,6 +33,7 @@ export default async function AgentsPage() {
         title="AI Agent Team"
         subtitle="23 specialists coordinated by the CEO Orchestrator. Agents draft and recommend; you approve."
         actions={<>
+          <Link href="/agents/manager" className="btn-ghost">Agent Manager</Link>
           <Link href="/agents/tasks" className="btn-ghost">Task plans{open ? ` (${open})` : ""}</Link>
           <Link href="/approvals" className="btn-ghost">Approvals{pending ? ` (${pending})` : ""}</Link>
         </>}

@@ -220,7 +220,7 @@ describe("static guarantees", () => {
     }
   });
   it("only the agent actions and the agent service can reach the AI; routine monitoring never does", () => {
-    const allowed = new Set(["src/lib/agents/service.ts", "src/app/(app)/agents/actions.ts", "src/lib/ai/usage.ts"]); // activeProvider() only checks that a key exists
+    const allowed = new Set(["src/lib/agents/service.ts", "src/app/(app)/agents/actions.ts", "src/lib/ai/usage.ts", "src/lib/agents/orchestration/run-agent.ts"]); // run-agent.ts is the one guarded gateway for tracked agent runs; activeProvider() only checks that a key exists
     for (const f of files) {
       const rel = path.relative(path.resolve(SRC, ".."), f).split(path.sep).join("/");
       const t = readFileSync(f, "utf8");

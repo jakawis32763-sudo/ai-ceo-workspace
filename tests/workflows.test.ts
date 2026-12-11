@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  DEFAULT_ACTIONS, PermanentError, deterministicId, evalCondition, fireEvent, getPath, matchesTrigger, nextDelayMs, canRetry,
+  AwaitApprovalError, DEFAULT_ACTIONS, PermanentError, deterministicId, evalCondition, fireEvent, getPath, matchesTrigger, nextDelayMs, canRetry,
   parseDefinition, resolveRefs, runExecution, startManualExecution,
   type ActionRegistry, type ExecutionRow, type Json, type StepRunRow, type WorkflowStore,
 } from "../src/lib/workflows";
@@ -375,5 +375,53 @@ describe("dispatch", () => {
     await expect(startManualExecution(client, "f1", { idempotencyKey: "" })).rejects.toThrow();
     await startManualExecution(client, "f1", { idempotencyKey: "abc" });
     expect(rpcs[0].args).toMatchObject({ p_workflow: "f1", p_trigger_kind: "manual", p_idempotency_key: "manual:abc" });
+  });
+});
+
+describe("human approval gate", () => {
+  const gated = (calls: Record<string, number>, outcome: { value: "wait" | "ok" | "reject" }): ActionRegistry => ({
+    ...DEFAULT_ACTIONS,
+    ask: { params: anyParams, run: async () => {
+      calls.ask = (calls.ask ?? 0) + 1;
+      if (outcome.value === "wait") throw new AwaitApprovalError("ap-1");
+      if (outcome.value === "reject") throw new PermanentError("the owner rejected this output");
+      return { text: "approved text" };
+    } },
+  });
+  const flow = def([
+    { key: "draft", action: "ask", params: {}, retry: { maxAttempts: 1 } },
+    { key: "after", action: "log", params: { message: "got {{steps.draft.text}}" } },
+  ]);
+
+  it("parks the step and the execution, uses no retry, and runs nothing after the gate", async () => {
+    const calls: Record<string, number> = {}; const outcome = { value: "wait" as const };
+    const { store } = mk(flow);
+    const r = await run(store, gated(calls, outcome as never));
+    expect(r).toEqual({ status: "waiting_approval", step: "draft", approvalId: "ap-1" });
+    expect(store.exec.status).toBe("waiting_approval");
+    expect(store.steps.get("draft")!.status).toBe("waiting_approval");
+    expect(store.steps.has("after")).toBe(false);
+  });
+
+  it("is not claimable while waiting, and resumes with the same attempt once the approval is decided", async () => {
+    const calls: Record<string, number> = {}; const outcome: { value: "wait" | "ok" | "reject" } = { value: "wait" };
+    const { store, clock } = mk(flow); const reg = gated(calls, outcome);
+    await run(store, reg);
+    expect((await run(store, reg)).status).toBe("not_claimed");          // nobody can run it before the decision
+    outcome.value = "ok"; store.exec.status = "queued"; store.exec.run_after = clock.t;   // what settleRunForApproval does
+    const r = await run(store, reg);
+    expect(r.status).toBe("completed");
+    expect(store.steps.get("draft")!.attempt).toBe(1);                   // maxAttempts is 1: a resume must not count as a retry
+    expect(store.steps.get("after")!.status).toBe("succeeded");
+  });
+
+  it("fails the step permanently when the owner rejects", async () => {
+    const calls: Record<string, number> = {}; const outcome: { value: "wait" | "ok" | "reject" } = { value: "wait" };
+    const { store, clock } = mk(flow); const reg = gated(calls, outcome);
+    await run(store, reg);
+    outcome.value = "reject"; store.exec.status = "queued"; store.exec.run_after = clock.t;
+    const r = await run(store, reg);
+    expect(r.status).toBe("failed");
+    expect(store.steps.get("after")).toBeUndefined();
   });
 });

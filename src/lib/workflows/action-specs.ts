@@ -14,6 +14,12 @@ export const createTaskParams = z.strictObject({
   dueDate: z.iso.date().optional(),
 });
 
+export const runAgentParams = z.strictObject({
+  agent: z.string().trim().min(2).max(60),
+  instruction: z.string().trim().min(1).max(4000),
+  brandId: z.uuid().optional(),
+});
+
 export type ParamRegistry = Record<string, { params: z.ZodType<unknown> }>;
 
-export const ACTION_PARAM_SPECS: ParamRegistry = { log: { params: logParams }, create_task: { params: createTaskParams } };
+export const ACTION_PARAM_SPECS: ParamRegistry = { log: { params: logParams }, create_task: { params: createTaskParams }, run_agent: { params: runAgentParams } };

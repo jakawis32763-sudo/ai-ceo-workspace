@@ -26,6 +26,16 @@ export const ACTION_CATALOG: Record<string, ActionInfo> = {
     ],
     outputs: ["taskId"], sideEffect: true,
   },
+  run_agent: {
+    label: "Run AI agent",
+    description: "Asks an agent to draft or analyse something. It uses only the data the Agent Manager grants, stays inside its workspace and the AI budget, and anything that needs the owner pauses this flow until it is approved.",
+    fields: [
+      { name: "agent", label: "Agent key", kind: "text", required: true, max: 60, hint: "For example content_writer. See the Agent Manager for keys." },
+      { name: "instruction", label: "Instruction", kind: "textarea", required: true, max: 4000, hint: "Use {{input.field}} to include data." },
+      { name: "brandId", label: "Brand id", kind: "text", hint: "Optional. Gives the agent that brand's guidelines." },
+    ],
+    outputs: ["text", "runId"], sideEffect: true,
+  },
 };
 
 export type TriggerInfo = { label: string; description: string; available: boolean; note?: string; sample: Record<string, unknown>; wired: boolean };

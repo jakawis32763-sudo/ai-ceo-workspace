@@ -5,7 +5,7 @@ import { DEFAULT_RETRY, canRetry, nextDelayMs, type RetryPolicy } from "./retry"
 import { parseDefinition, type StepDefinition } from "./schema";
 import type { WorkflowStore } from "./store";
 import {
-  PermanentError, StepTimeoutError, type ActionRegistry, type ExecutionRow, type Json, type JsonObject, type StepRunRow,
+  AwaitApprovalError, PermanentError, StepTimeoutError, type ActionRegistry, type ExecutionRow, type Json, type JsonObject, type StepRunRow,
 } from "./types";
 
 export type RunOptions = {
@@ -22,6 +22,7 @@ export type RunResult =
   | { status: "completed"; output: JsonObject }
   | { status: "failed"; error: string }
   | { status: "retry_scheduled"; runAfter: Date; step: string }
+  | { status: "waiting_approval"; step: string; approvalId: string | null }
   | { status: "lease_lost" };
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 500);
@@ -90,7 +91,8 @@ export async function runExecution(store: WorkflowStore, executionId: string, op
       return (await finish({ status: "queued", runAfter })) ? { status: "retry_scheduled", runAfter, step: step.key } : { status: "lease_lost" };
     }
     // `running` here means a previous worker died mid-step: that counts as an attempt.
-    const attempt = prev ? prev.attempt + 1 : 1;
+    // A step parked for approval is resumed, not retried: it keeps its attempt number.
+    const attempt = prev ? (prev.status === "waiting_approval" ? prev.attempt : prev.attempt + 1) : 1;
     if (attempt > policy.maxAttempts && prev) {
       const error = prev.error ?? "interrupted too many times";
       await store.finishStep(exec, step.key, { status: "failed", error });
@@ -100,6 +102,11 @@ export async function runExecution(store: WorkflowStore, executionId: string, op
 
     const outcome = await runStep(store, exec, step, position, attempt, scope, registry, opts.supabase);
     if (outcome.kind === "ok") { scope.steps[step.key] = outcome.output; continue; }
+    if (outcome.kind === "wait") {
+      await store.finishStep(exec, step.key, { status: "waiting_approval" });
+      return (await finish({ status: "waiting_approval" }))
+        ? { status: "waiting_approval", step: step.key, approvalId: outcome.approvalId } : { status: "lease_lost" };
+    }
 
     const retryable = !outcome.permanent && canRetry(policy, attempt);
     if (retryable) {
@@ -116,7 +123,7 @@ export async function runExecution(store: WorkflowStore, executionId: string, op
   return (await finish({ status: "completed", output })) ? { status: "completed", output } : { status: "lease_lost" };
 }
 
-type StepOutcome = { kind: "ok"; output: Json } | { kind: "error"; error: string; permanent: boolean };
+type StepOutcome = { kind: "ok"; output: Json } | { kind: "wait"; approvalId: string | null } | { kind: "error"; error: string; permanent: boolean };
 
 async function runStep(
   store: WorkflowStore, exec: ExecutionRow, step: StepDefinition, position: number, attempt: number,
@@ -143,6 +150,7 @@ async function runStep(
     await store.finishStep(exec, step.key, { status: "succeeded", output });
     return { kind: "ok", output };
   } catch (e) {
+    if (e instanceof AwaitApprovalError) return { kind: "wait", approvalId: e.approvalId };
     return { kind: "error", error: msg(e), permanent: e instanceof PermanentError };
   }
 }

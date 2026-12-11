@@ -5,7 +5,7 @@ export type Json = string | number | boolean | null | Json[] | { [key: string]: 
 export type JsonObject = { [key: string]: Json };
 
 export type ExecutionStatus = "queued" | "running" | "waiting_approval" | "completed" | "failed" | "cancelled";
-export type StepStatus = "running" | "retry_wait" | "succeeded" | "failed" | "skipped";
+export type StepStatus = "running" | "retry_wait" | "waiting_approval" | "succeeded" | "failed" | "skipped";
 
 export const TRIGGER_KINDS = [
   "manual", "schedule", "project_created", "task_created", "task_completed",
@@ -72,5 +72,16 @@ export class LeaseLostError extends Error {
   constructor() {
     super("execution lease was lost (cancelled, expired or taken over)");
     this.name = "LeaseLostError";
+  }
+}
+
+/**
+ * Thrown by an action that has produced something a human must approve first. The step parks in
+ * `waiting_approval` (no retry, no attempt used); the execution resumes when the approval is decided.
+ */
+export class AwaitApprovalError extends Error {
+  constructor(public readonly approvalId: string | null, message = "waiting for approval") {
+    super(message);
+    this.name = "AwaitApprovalError";
   }
 }
