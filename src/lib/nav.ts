@@ -7,6 +7,7 @@ export type NavItem = {
 export const NAV: NavItem[] = [
   { key: "dashboard", href: "/dashboard", label: "CEO Dashboard", labelTh: "แดชบอร์ด", icon: "LayoutDashboard", phase: 1, built: true, summary: "Command center" },
   { key: "agents", href: "/agents", label: "AI Agent Team", labelTh: "ทีม AI", icon: "Bot", phase: 3, built: true, summary: "23 specialised agents coordinated by an orchestrator" },
+  { key: "workflows", href: "/workflows", label: "Workflows", labelTh: "เวิร์กโฟลว์", icon: "Workflow", phase: 8, built: true, summary: "Visual workflow builder: draft, publish, version and run" },
   { key: "approvals", href: "/approvals", label: "Approval Center", labelTh: "ศูนย์อนุมัติ", icon: "ShieldCheck", phase: 3, built: true, summary: "Owner decisions on consequential actions" },
   { key: "budget", href: "/budget", label: "AI Budget", labelTh: "งบ AI", icon: "Gauge", phase: 3, built: true, summary: "Monthly AI spending, limits and usage" },
   { key: "clients", href: "/clients", label: "My Clients", labelTh: "ลูกค้า", icon: "Users", phase: 1, built: true, summary: "Clients per workspace" },

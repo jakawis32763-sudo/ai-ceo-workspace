@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { createTaskParams, logParams } from "./action-specs";
 import { PermanentError, type ActionRegistry, type ActionSpec, type JsonObject } from "./types";
 
 function defineAction<P>(spec: { params: z.ZodType<P>; run: (ctx: import("./types").ActionContext, p: P) => Promise<JsonObject> }): ActionSpec {
@@ -12,16 +13,6 @@ export function deterministicId(key: string): string {
   const variant = ((parseInt(h.slice(16, 18), 16) & 0x3f) | 0x80).toString(16).padStart(2, "0");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${variant}${h.slice(18, 20)}-${h.slice(20, 32)}`;
 }
-
-const logParams = z.strictObject({ message: z.string().min(1).max(500) });
-
-const createTaskParams = z.strictObject({
-  title: z.string().trim().min(1).max(200),
-  description: z.string().max(2000).optional(),
-  projectId: z.uuid().optional(),
-  priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
-  dueDate: z.iso.date().optional(),
-});
 
 /**
  * Milestone 1 actions. Only actions that really run are registered: a definition naming anything

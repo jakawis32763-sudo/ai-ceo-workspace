@@ -61,7 +61,8 @@ export function resolveRefs(value: Json, scope: Scope): Json {
 export const CONDITION_OPS = ["eq", "neq", "gt", "gte", "lt", "lte", "in", "contains", "exists", "not_exists"] as const;
 export type ConditionOp = (typeof CONDITION_OPS)[number];
 export type Leaf = { ref: string; op: ConditionOp; value?: Json };
-export type Condition = Leaf | { all: Leaf[] } | { any: Leaf[] };
+export type Group = Leaf | { all: Leaf[] } | { any: Leaf[] };
+export type Condition = Group | { not: Group };
 
 export function evalLeaf(leaf: Leaf, scope: Scope): boolean {
   const actual = getPath(scope, leaf.ref);
@@ -83,7 +84,25 @@ export function evalLeaf(leaf: Leaf, scope: Scope): boolean {
 }
 
 export function evalCondition(c: Condition, scope: Scope): boolean {
+  if ("not" in c) return !evalCondition(c.not, scope);
   if ("all" in c) return c.all.every((l) => evalLeaf(l, scope));
   if ("any" in c) return c.any.some((l) => evalLeaf(l, scope));
   return evalLeaf(c, scope);
+}
+
+/** Shown in previews where a value only exists once the workflow really runs (e.g. a created task's id). */
+export const RUNTIME_PLACEHOLDER = "\u27e8set at run time\u27e9";
+export type Tri = boolean | "unknown";
+
+/** Three-valued evaluation for previews: a comparison on a run-time value is "unknown", never guessed. */
+export function evalCondition3(c: Condition, scope: Scope): Tri {
+  if ("not" in c) { const v = evalCondition3(c.not, scope); return v === "unknown" ? v : !v; }
+  const leaves = "all" in c ? c.all : "any" in c ? c.any : null;
+  if (!leaves) {
+    const l = c as Leaf;
+    return getPath(scope, l.ref) === RUNTIME_PLACEHOLDER ? "unknown" : evalLeaf(l, scope);
+  }
+  const vals = leaves.map((l) => evalCondition3(l, scope));
+  if ("all" in c) return vals.includes(false) ? false : vals.includes("unknown") ? "unknown" : true;
+  return vals.includes(true) ? true : vals.includes("unknown") ? "unknown" : false;
 }

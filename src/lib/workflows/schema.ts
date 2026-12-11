@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { CONDITION_OPS, collectRefs, isSafePath } from "./expr";
-import { DEFAULT_ACTIONS } from "./actions";
-import type { ActionRegistry } from "./types";
+import { ACTION_PARAM_SPECS, type ParamRegistry } from "./action-specs";
 
 export const MAX_STEPS = 50;
 export const MAX_DEFINITION_BYTES = 64 * 1024;
@@ -17,7 +16,8 @@ const leaf = z.strictObject({
   op: z.enum(CONDITION_OPS),
   value: jsonValue.optional(),
 });
-const condition = z.union([leaf, z.strictObject({ all: z.array(leaf).min(1).max(10) }), z.strictObject({ any: z.array(leaf).min(1).max(10) })]);
+const group = z.union([leaf, z.strictObject({ all: z.array(leaf).min(1).max(10) }), z.strictObject({ any: z.array(leaf).min(1).max(10) })]);
+const condition = z.union([group, z.strictObject({ not: group })]);
 
 const retry = z.strictObject({
   maxAttempts: z.number().int().min(1).max(10).default(1),
@@ -31,6 +31,8 @@ const step = z.strictObject({
   action: z.string().min(1).max(60),
   params: z.record(z.string(), jsonValue).default({}),
   when: condition.optional(),
+  /** Visual-builder metadata ("<branch id>:then|else"). The engine ignores it. */
+  group: z.string().regex(/^[a-z0-9]{1,20}:(then|else)$/).optional(),
   retry: retry.optional(),
   timeoutMs: z.number().int().min(100).max(300_000).default(DEFAULT_STEP_TIMEOUT_MS),
   onFailure: z.enum(["fail", "continue"]).default("fail"),
@@ -56,7 +58,7 @@ function refTargetsOk(ref: string, earlier: Set<string>): boolean {
  * Strict validation of a stored/submitted definition: known actions only, parameters checked against each
  * action's schema (when they contain no references), references may only point at the input or at EARLIER steps.
  */
-export function parseDefinition(raw: unknown, registry: ActionRegistry = DEFAULT_ACTIONS):
+export function parseDefinition(raw: unknown, registry: ParamRegistry = ACTION_PARAM_SPECS):
   { ok: true; definition: WorkflowDefinition } | { ok: false; errors: string[] } {
   if (JSON.stringify(raw ?? null).length > MAX_DEFINITION_BYTES) return { ok: false, errors: ["definition is too large"] };
   const base = baseDefinition.safeParse(raw);
@@ -82,7 +84,8 @@ export function parseDefinition(raw: unknown, registry: ActionRegistry = DEFAULT
   return errors.length ? { ok: false, errors } : { ok: true, definition: base.data };
 }
 
-function whenRefs(c: z.infer<typeof condition>): string[] {
+export function whenRefs(c: z.infer<typeof condition>): string[] {
+  if ("not" in c) return whenRefs(c.not);
   const leaves = "all" in c ? c.all : "any" in c ? c.any : [c];
   return leaves.map((l) => l.ref);
 }

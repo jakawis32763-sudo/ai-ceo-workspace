@@ -2,6 +2,7 @@ export * from "./types";
 export * from "./schema";
 export * from "./retry";
 export * from "./expr";
+export * from "./action-specs";
 export * from "./actions";
 export * from "./store";
 export * from "./runner";
