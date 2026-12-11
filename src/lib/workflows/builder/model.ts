@@ -1,3 +1,4 @@
+import type { Schedule } from "../schedule";
 import type { ConditionOp } from "../expr";
 import type { TriggerKind } from "../types";
 
@@ -34,7 +35,7 @@ export type BranchNode = {
 };
 
 export type GraphNode = ActionNode | BranchNode;
-export type TriggerModel = { kind: TriggerKind; filter: { key: string; value: string }[] };
+export type TriggerModel = { kind: TriggerKind; filter: { key: string; value: string }[]; schedule?: Schedule };
 export type BuilderGraph = { version: 1; trigger: TriggerModel; nodes: GraphNode[] };
 
 export type Issue = { severity: "error" | "warning"; nodeId?: string; message: string };

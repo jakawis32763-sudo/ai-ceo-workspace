@@ -179,7 +179,7 @@ export function WorkflowEditor({ workflow, initialGraph, initialRevision, versio
         <Card title="Settings" className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
           {selected ? (
             <Inspector graph={graph} selected={selected} issues={nodeIssues}
-              onTrigger={(k, filter) => { edit((g) => setTrigger(g, { kind: k, filter })); if (k !== graph.trigger.kind) setInputText(sampleFor(k)); }}
+              onTrigger={(k, filter, schedule) => { edit((g) => setTrigger(g, { kind: k, filter, ...(schedule ? { schedule } : {}) })); if (k !== graph.trigger.kind) setInputText(sampleFor(k)); }}
               onPatch={(id, patch) => edit((g) => updateNode(g, id, patch as Partial<ActionNode> & Partial<BranchNode>))}
               onRename={(id, key) => edit((g) => renameKey(g, id, key))}
               onMove={(id, d) => edit((g) => moveNode(g, id, d))} onFlip={(id) => edit((g) => flipLane(g, id))} onRemove={onRemove} />

@@ -42,14 +42,14 @@ export type TriggerInfo = { label: string; description: string; available: boole
 
 export const TRIGGER_CATALOG: Record<TriggerKind, TriggerInfo> = {
   manual: { label: "Manual", description: "Starts when someone presses Run.", available: true, wired: true, sample: {} },
-  project_created: { label: "New project created", description: "A project was added.", available: true, wired: false, sample: { event: { id: "project-id", name: "Spring campaign", status: "new" } } },
-  task_created: { label: "New task created", description: "A task was added.", available: true, wired: false, sample: { event: { id: "task-id", title: "Call client", priority: "urgent", projectId: "project-id" } } },
-  task_completed: { label: "Task completed", description: "A task was marked completed.", available: true, wired: false, sample: { event: { id: "task-id", title: "Call client", priority: "high" } } },
-  task_overdue: { label: "Task overdue", description: "A task passed its due date.", available: true, wired: false, sample: { event: { id: "task-id", title: "Send quote", priority: "high", dueDate: "2026-12-01" } } },
-  approval_requested: { label: "Approval requested", description: "An agent asked for approval.", available: true, wired: false, sample: { event: { id: "approval-id", kind: "publish_post", title: "Fairy promo caption" } } },
-  approval_completed: { label: "Approval completed", description: "An approval was decided.", available: true, wired: false, sample: { event: { id: "approval-id", kind: "publish_post", status: "approved" } } },
-  schedule: { label: "Scheduled", description: "Runs on a timetable.", available: false, wired: false, note: "Needs the scheduler (a later milestone).", sample: {} },
-  webhook: { label: "External webhook", description: "Runs when an outside system calls in.", available: false, wired: false, note: "Needs signed webhook intake (a later milestone).", sample: {} },
+  project_created: { label: "New project created", description: "A project was added.", available: true, wired: true, sample: { event: { id: "project-id", name: "Spring campaign", status: "new" } } },
+  task_created: { label: "New task created", description: "A task was added.", available: true, wired: true, sample: { event: { id: "task-id", title: "Call client", priority: "urgent", projectId: "project-id" } } },
+  task_completed: { label: "Task completed", description: "A task was marked completed.", available: true, wired: true, sample: { event: { id: "task-id", title: "Call client", priority: "high" } } },
+  task_overdue: { label: "Task overdue", description: "A task passed its due date.", available: true, wired: true, sample: { event: { id: "task-id", title: "Send quote", priority: "high", dueDate: "2026-12-01" } } },
+  approval_requested: { label: "Approval requested", description: "An agent asked for approval.", available: true, wired: true, sample: { event: { id: "approval-id", kind: "publish_post", title: "Fairy promo caption" } } },
+  approval_completed: { label: "Approval completed", description: "An approval was decided.", available: true, wired: true, sample: { event: { id: "approval-id", kind: "publish_post", status: "approved" } } },
+  schedule: { label: "Scheduled", description: "Runs on a timetable (Bangkok time).", available: true, wired: true, note: "Runs when the scheduled worker (/api/workflows/tick) is called; precision equals how often that is called.", sample: { schedule: { scheduledFor: "2026-12-14T02:00:00.000Z" } } },
+  webhook: { label: "External webhook", description: "Runs when an outside system calls in.", available: false, wired: true, note: "Create the endpoint in Integrations; it runs the workflow directly.", sample: { webhook: { eventId: "evt-1", body: {} } } },
 };
 
 export const TRIGGER_ORDER: TriggerKind[] = ["manual", "project_created", "task_created", "task_completed", "task_overdue", "approval_requested", "approval_completed", "schedule", "webhook"];

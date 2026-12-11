@@ -1,5 +1,6 @@
 "use server";
 
+import { emitEvent } from "@/lib/workflows/events";
 import { revalidatePath } from "next/cache";
 import { getAppContext } from "@/lib/context";
 import { dbError } from "@/lib/actions";
@@ -68,6 +69,7 @@ export async function decideApproval(_: FormState, fd: FormData): Promise<FormSt
     });
   }
   await continueAfterApproval(supabase, id, decision);
+  await emitEvent(supabase, { kind: "approval_completed", workspaceId: data.workspace_id, eventId: id, payload: { id, kind: data.kind, status: decision, title: data.title } });
   revalidatePath("/approvals");
   revalidatePath("/agents/manager");
   revalidatePath("/memory");

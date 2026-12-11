@@ -1,3 +1,4 @@
+import { scheduleSchema, type Schedule } from "../schedule";
 import { parseDefinition, type WorkflowDefinition } from "../schema";
 import type { Group } from "../expr";
 import type { Condition } from "../expr";
@@ -56,7 +57,7 @@ function stepOf(n: ActionNode, when: Condition | undefined, group?: string) {
 
 export type Compiled = {
   definition: { schemaVersion: 1; steps: ReturnType<typeof stepOf>[] };
-  trigger: { kind: TriggerKind; config: { filter?: Record<string, string | number | boolean> } };
+  trigger: { kind: TriggerKind; config: { filter?: Record<string, string | number | boolean>; schedule?: Schedule } };
   issues: Issue[];
   /** step key -> node id, so engine errors can be shown on the right node */
   keyToNode: Map<string, string>;
@@ -103,8 +104,15 @@ export function compileGraph(g: BuilderGraph): Compiled {
     issues.push({ severity: "warning", nodeId: "trigger", message: "Filters have no effect on a manual trigger." });
   }
 
+  let schedule: Schedule | undefined;
+  if (g.trigger.kind === "schedule") {
+    const sp = scheduleSchema.safeParse(g.trigger.schedule);
+    if (sp.success) schedule = sp.data;
+    else issues.push({ severity: "error", nodeId: "trigger", message: "Choose when this workflow should run (interval, daily or weekly)." });
+  }
+  const config: Compiled["trigger"]["config"] = { ...(Object.keys(filter).length ? { filter } : {}), ...(schedule ? { schedule } : {}) };
   return {
-    definition: { schemaVersion: 1, steps }, trigger: { kind: g.trigger.kind, config: Object.keys(filter).length ? { filter } : {} },
+    definition: { schemaVersion: 1, steps }, trigger: { kind: g.trigger.kind, config },
     issues, keyToNode,
   };
 }
@@ -166,6 +174,8 @@ export function graphFromDefinition(def: WorkflowDefinition, trigger?: { kind: s
     g.trigger.kind = trigger.kind as TriggerKind;
     const f = (trigger.config as { filter?: Record<string, unknown> } | undefined)?.filter ?? {};
     g.trigger.filter = Object.entries(f).map(([key, v]) => ({ key, value: formatValue(v) }));
+    const sp = scheduleSchema.safeParse((trigger.config as { schedule?: unknown } | undefined)?.schedule);
+    if (sp.success) g.trigger.schedule = sp.data;
   }
   const counters: Record<string, number> = {};
   const used = new Set<string>();

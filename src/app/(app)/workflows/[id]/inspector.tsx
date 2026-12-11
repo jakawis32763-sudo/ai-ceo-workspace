@@ -7,10 +7,11 @@ import {
 } from "@/lib/workflows/builder";
 import { CONDITION_OPS } from "@/lib/workflows/expr";
 import type { TriggerKind } from "@/lib/workflows/types";
+import { WEEKDAYS, describeSchedule, type Schedule } from "@/lib/workflows/schedule";
 
 type Props = {
   graph: BuilderGraph; selected: string; issues: Issue[];
-  onTrigger: (k: TriggerKind, filter: { key: string; value: string }[]) => void;
+  onTrigger: (k: TriggerKind, filter: { key: string; value: string }[], schedule?: Schedule) => void;
   onPatch: (id: string, patch: Partial<ActionNode> | Partial<BranchNode>) => void;
   onRename: (id: string, key: string) => void;
   onMove: (id: string, d: -1 | 1) => void; onFlip: (id: string) => void; onRemove: (id: string) => void;
@@ -82,7 +83,7 @@ export function Inspector(p: Props) {
       <div>
         <Msgs issues={mine} />
         <label className="label" htmlFor="ins-trigger">Starts when</label>
-        <select id="ins-trigger" className="input" value={t.kind} onChange={(e) => p.onTrigger(e.target.value as TriggerKind, t.filter)}>
+        <select id="ins-trigger" className="input" value={t.kind} onChange={(e) => p.onTrigger(e.target.value as TriggerKind, t.filter, e.target.value === "schedule" ? (t.schedule ?? { cadence: "daily", time: "09:00" }) : undefined)}>
           {TRIGGER_ORDER.map((k) => <option key={k} value={k} disabled={!TRIGGER_CATALOG[k].available && k !== t.kind}>{TRIGGER_CATALOG[k].label}{TRIGGER_CATALOG[k].available ? "" : " (not available yet)"}</option>)}
         </select>
         <p className="mt-1 text-xs text-fog-400">{info.description} {info.note}</p>
@@ -91,17 +92,35 @@ export function Inspector(p: Props) {
             Saved and ready, but the app does not emit this event yet, so it will not start by itself. Use “Run now” until event wiring ships.
           </p>
         )}
-        {t.kind !== "manual" && info.available && (
+        {t.kind === "schedule" && t.schedule && (() => {
+          const sc = t.schedule; const set = (n: Schedule) => p.onTrigger(t.kind, t.filter, n);
+          return (
+            <div className="mt-4 space-y-2">
+              <label className="label" htmlFor="ins-cadence">How often</label>
+              <select id="ins-cadence" className="input" value={sc.cadence} onChange={(e) => set(e.target.value === "interval" ? { cadence: "interval", everyMinutes: 60 } : e.target.value === "weekly" ? { cadence: "weekly", weekday: 1, time: "09:00" } : { cadence: "daily", time: "09:00" })}>
+                <option value="interval">Every few minutes or hours</option><option value="daily">Every day</option><option value="weekly">Every week</option>
+              </select>
+              {sc.cadence === "interval" && (<><label className="label" htmlFor="ins-every">Every (minutes, 15–1440)</label>
+                <input id="ins-every" className="input" type="number" min={15} max={1440} value={sc.everyMinutes} onChange={(e) => set({ cadence: "interval", everyMinutes: Math.min(1440, Math.max(15, Math.round(Number(e.target.value) || 15))) })} /></>)}
+              {sc.cadence === "weekly" && (<><label className="label" htmlFor="ins-day">Day</label>
+                <select id="ins-day" className="input" value={sc.weekday} onChange={(e) => set({ ...sc, weekday: Number(e.target.value) })}>{WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select></>)}
+              {sc.cadence !== "interval" && (<><label className="label" htmlFor="ins-time">Time (Bangkok)</label>
+                <input id="ins-time" className="input" type="time" value={sc.time} onChange={(e) => /^\d\d:\d\d$/.test(e.target.value) && set({ ...sc, time: e.target.value })} /></>)}
+              <p className="text-xs text-fog-400">Plan: {describeSchedule(sc)}. It actually starts the next time the scheduled worker runs after that moment.</p>
+            </div>
+          );
+        })()}
+        {t.kind !== "manual" && t.kind !== "schedule" && info.available && (
           <div className="mt-4">
             <p className="label">Only when (optional)</p>
             {t.filter.map((f, i) => (
               <div key={i} className="mb-2 flex gap-2">
-                <input aria-label="Field name" className="input" value={f.key} placeholder="priority" onChange={(e) => p.onTrigger(t.kind, t.filter.map((x, j) => j === i ? { ...x, key: e.target.value } : x))} />
-                <input aria-label="Must equal" className="input" value={f.value} placeholder="urgent" onChange={(e) => p.onTrigger(t.kind, t.filter.map((x, j) => j === i ? { ...x, value: e.target.value } : x))} />
-                <button type="button" className="btn-ghost px-2" aria-label="Remove filter" onClick={() => p.onTrigger(t.kind, t.filter.filter((_, j) => j !== i))}><X className="size-4" /></button>
+                <input aria-label="Field name" className="input" value={f.key} placeholder="priority" onChange={(e) => p.onTrigger(t.kind, t.filter.map((x, j) => j === i ? { ...x, key: e.target.value } : x), t.schedule)} />
+                <input aria-label="Must equal" className="input" value={f.value} placeholder="urgent" onChange={(e) => p.onTrigger(t.kind, t.filter.map((x, j) => j === i ? { ...x, value: e.target.value } : x), t.schedule)} />
+                <button type="button" className="btn-ghost px-2" aria-label="Remove filter" onClick={() => p.onTrigger(t.kind, t.filter.filter((_, j) => j !== i), t.schedule)}><X className="size-4" /></button>
               </div>
             ))}
-            <button type="button" className="btn-ghost px-2.5 py-1 text-xs" onClick={() => p.onTrigger(t.kind, [...t.filter, { key: "", value: "" }])}><Plus className="size-3" />Add filter</button>
+            <button type="button" className="btn-ghost px-2.5 py-1 text-xs" onClick={() => p.onTrigger(t.kind, [...t.filter, { key: "", value: "" }], t.schedule)}><Plus className="size-3" />Add filter</button>
           </div>
         )}
       </div>

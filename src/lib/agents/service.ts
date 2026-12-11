@@ -9,6 +9,7 @@ import { ProviderError, ProviderUnavailable } from "./provider";
 import { BudgetBlocked } from "../ai/budget";
 import { tierFor } from "../ai/models";
 import { guardedComplete } from "../ai/usage";
+import { emitEvent } from "../workflows/events";
 
 export type AgentState = { enabled: boolean; autonomy: number };
 
@@ -108,6 +109,7 @@ export async function executeTask(
         payload: { agent: agent.key, result: res.text, instruction: task.instruction },
       }).select("id").single();
       approvalId = ap?.id ?? null;
+      if (ap) await emitEvent(supabase, { kind: "approval_requested", workspaceId: task.workspace_id, eventId: ap.id, payload: { id: ap.id, kind: task.approval_kind, title: task.title } });
     }
     return { ok: true, approvalId };
   } catch (e) {

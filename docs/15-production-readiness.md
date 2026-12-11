@@ -19,7 +19,7 @@ Next.js 15 on Vercel (Hobby), Supabase (Auth + Postgres + RLS). Browser pages us
 | UI | `/integrations` | Honest provider status (nothing pretends to be connected), endpoints, 24-hour delivery counts. |
 | Guard tests | `tests/security.test.ts` | No secret literals in source; service-role client only in the two intake routes; no server secret in client components; every API route authenticates itself. |
 
-Not built (and shown as "not built" in the UI): Meta, TikTok, Google Calendar, LINE, OpenAI (its calls would bypass the AI budget guard). Cron *schedule triggers* and in-app events → workflows are still not wired.
+Not built (and shown as "not built" in the UI): Meta, TikTok, Google Calendar, LINE, OpenAI (its calls would bypass the AI budget guard). Schedule triggers and in-app events are wired in Milestone 7 (docs/16).
 
 ## 3. Environment matrix
 | Variable | Required for | Notes |
@@ -32,7 +32,7 @@ Not built (and shown as "not built" in the UI): Meta, TikTok, Google Calendar, L
 Set them in Vercel → Project → Settings → Environment Variables (Production only). Never commit them; `.env.example` holds placeholders.
 
 ## 4. Migration order
-Apply in file order in the Supabase SQL editor (or `supabase db push`): `…12 workflow_foundation`, `…13 workflow_drafts`, `…14 workflow_automation`, `…15 agent_orchestration`, `…16 multi_business`, `…17 integrations_security`. All are additive (no drops of existing data). Test first on a scratch project: `npm run test:db`.
+Apply in file order in the Supabase SQL editor (or `supabase db push`): `…12 workflow_foundation`, `…13 workflow_drafts`, `…14 workflow_automation`, `…15 agent_orchestration`, `…16 multi_business`, `…17 integrations_security`, `…18 workflow_schedules` (see 16-workflow-automation.md). All are additive (no drops of existing data). Test first on a scratch project: `npm run test:db`.
 
 ## 5. Backups and restore
 1. Before **every** production migration: `DB_URL=… scripts/backup.sh` (verifies the dump is readable). On Supabase Pro also enable Point-in-Time Recovery.

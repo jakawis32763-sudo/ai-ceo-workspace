@@ -1,3 +1,4 @@
+import { scheduleSchema } from "../schedule";
 import { z } from "zod";
 import { CONDITION_OPS } from "../expr";
 import { TRIGGER_KINDS } from "../types";
@@ -29,6 +30,7 @@ export const graphSchema = z.strictObject({
   trigger: z.strictObject({
     kind: z.enum(TRIGGER_KINDS),
     filter: z.array(z.strictObject({ key: str(60), value: str(200) })).max(10),
+    schedule: scheduleSchema.optional(),
   }),
   nodes: z.array(z.union([action, branch])).max(50),
 }).superRefine((g, ctx) => {

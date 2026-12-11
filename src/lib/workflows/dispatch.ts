@@ -1,9 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { scheduleSchema } from "./schedule";
 import { MAX_DEFINITION_BYTES, parseDefinition, type WorkflowDefinition } from "./schema";
 import type { JsonObject, TriggerKind } from "./types";
 
-/** Triggers that M1 can dispatch from an in-app event. schedule and webhook arrive in Milestone 2. */
+/** Triggers that M1 can dispatch from an in-app event. schedule is dispatched by the tick route; webhook by /api/webhooks. */
 export const EVENT_TRIGGER_KINDS = [
   "project_created", "task_created", "task_completed", "task_overdue", "approval_requested", "approval_completed",
 ] as const satisfies readonly TriggerKind[];
@@ -12,6 +13,8 @@ export type EventKind = (typeof EVENT_TRIGGER_KINDS)[number];
 export const triggerConfig = z.strictObject({
   /** All listed payload fields must equal these values (flat equality only; no code). */
   filter: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+  /** schedule triggers only */
+  schedule: scheduleSchema.optional(),
 });
 
 const MAX_INPUT_BYTES = 64 * 1024;
