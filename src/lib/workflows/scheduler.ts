@@ -14,10 +14,10 @@ export type SchedulerPorts = {
   fireOverdue: (t: OverdueTask) => Promise<string[]>;
 };
 
-export type SchedulerResult = { initialised: number; fired: number; skipped: number; invalid: number; overdue: number; executionIds: string[] };
+export type SchedulerResult = { initialised: number; fired: number; skipped: number; invalid: number; overdue: number; failed: number; executionIds: string[] };
 
 export async function runScheduler(p: SchedulerPorts, now: Date, limit = 20): Promise<SchedulerResult> {
-  const r: SchedulerResult = { initialised: 0, fired: 0, skipped: 0, invalid: 0, overdue: 0, executionIds: [] };
+  const r: SchedulerResult = { initialised: 0, fired: 0, skipped: 0, invalid: 0, overdue: 0, failed: 0, executionIds: [] };
   for (const t of await p.dueTriggers(limit)) {
     const cfg = (t.config && typeof t.config === "object" ? (t.config as { schedule?: unknown }).schedule : undefined);
     const parsed = scheduleSchema.safeParse(cfg);
@@ -34,8 +34,10 @@ export async function runScheduler(p: SchedulerPorts, now: Date, limit = 20): Pr
     if (q.created) r.executionIds.push(q.executionId);
   }
   for (const task of await p.overdueTasks(100)) {
-    const ids = await p.fireOverdue(task);
-    r.overdue += ids.length; r.executionIds.push(...ids);
+    try {
+      const ids = await p.fireOverdue(task);
+      r.overdue += ids.length; r.executionIds.push(...ids);
+    } catch { r.failed++; }                                                     // one bad task never blocks the others
   }
   return r;
 }

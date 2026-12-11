@@ -29,9 +29,10 @@ export function matchesTrigger(config: unknown, payload: JsonObject): boolean {
 export type Enqueued = { executionId: string; created: boolean };
 
 async function enqueue(supabase: SupabaseClient, a: {
-  workflowId: string; kind: string; key: string; input: JsonObject; triggerId?: string; timeoutMs?: number;
+  workflowId: string; kind: string; key: string; input: JsonObject; triggerId?: string; timeoutMs?: number; system?: boolean;
 }): Promise<Enqueued> {
-  const { data, error } = await supabase.rpc("enqueue_workflow_execution", {
+  // The user-facing function checks auth.uid(); a service-role caller (tick worker) has none and must use the system one.
+  const { data, error } = await supabase.rpc(a.system ? "system_enqueue_workflow_execution" : "enqueue_workflow_execution", {
     p_workflow: a.workflowId, p_trigger_kind: a.kind, p_idempotency_key: a.key,
     p_input: a.input, p_trigger: a.triggerId ?? null, p_timeout_ms: a.timeoutMs ?? 600_000,
   });
@@ -50,7 +51,7 @@ export async function startManualExecution(supabase: SupabaseClient, workflowId:
 
 /** Fan an application event out to every enabled, matching trigger of ACTIVE workflows in that workspace. */
 export async function fireEvent(supabase: SupabaseClient, e: {
-  kind: EventKind; workspaceId: string; eventId: string; payload: JsonObject;
+  kind: EventKind; workspaceId: string; eventId: string; payload: JsonObject; system?: boolean;
 }): Promise<Enqueued[]> {
   if (!EVENT_TRIGGER_KINDS.includes(e.kind)) throw new Error(`"${e.kind}" is not an event trigger`);
   if (!inputOk(e.payload)) throw new Error("event payload is too large");
@@ -64,7 +65,7 @@ export async function fireEvent(supabase: SupabaseClient, e: {
     if (!matchesTrigger(t.config, e.payload)) continue;
     out.push(await enqueue(supabase, {
       workflowId: t.workflow_id, kind: e.kind, key: `event:${e.kind}:${e.eventId}:${t.id}`,
-      input: { event: e.payload }, triggerId: t.id,
+      input: { event: e.payload }, triggerId: t.id, system: e.system,
     }));
   }
   return out;

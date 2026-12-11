@@ -45,7 +45,7 @@ async function tick(request: NextRequest) {
       },
       overdueTasks: async (n) => { const { data, error: e } = await svc.rpc("system_overdue_tasks", { p_limit: n }); if (e) throw new Error(e.message); return (data ?? []) as OverdueTask[]; },
       fireOverdue: async (t) => {
-        const q = await fireEvent(svc, { kind: "task_overdue", workspaceId: t.workspace_id, eventId: `${t.id}:${t.due_date}`, payload: { id: t.id, title: t.title, priority: t.priority, dueDate: t.due_date, projectId: t.project_id ?? "" } });
+        const q = await fireEvent(svc, { kind: "task_overdue", system: true, workspaceId: t.workspace_id, eventId: `${t.id}:${t.due_date}`, payload: { id: t.id, title: t.title, priority: t.priority, dueDate: t.due_date, projectId: t.project_id ?? "" } });
         return q.filter((x) => x.created).map((x) => x.executionId);
       },
     }, new Date());

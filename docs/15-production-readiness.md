@@ -53,7 +53,7 @@ Apply in file order in the Supabase SQL editor (or `supabase db push`): `…12 w
    ```
 4. Deploy; check `/api/health`, `/api/ready`, log in, open `/integrations`.
 5. Send one signed test event; confirm `accepted` in the delivery log and a second send shows `duplicate`.
-6. Watch Vercel logs (`webhook`, `tick` events) and the CSP report-only violations for a week before enforcing CSP.
+6. Watch Vercel logs (`webhook`, `tick` events) and the browser console for CSP report-only violations (no report endpoint exists yet) for a week before enforcing CSP.
 
 ## 8. Sender example (Node)
 ```js

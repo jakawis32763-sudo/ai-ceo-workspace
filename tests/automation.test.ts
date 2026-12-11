@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { describeSchedule, nextRun, planTick, scheduleSchema, type Schedule } from "../src/lib/workflows/schedule";
 import { runScheduler, type DueTrigger, type SchedulerPorts } from "../src/lib/workflows/scheduler";
-import { matchesTrigger, triggerConfig } from "../src/lib/workflows/dispatch";
+import { fireEvent, matchesTrigger, triggerConfig } from "../src/lib/workflows/dispatch";
 import { compileGraph } from "../src/lib/workflows/builder/compile";
 import { emptyGraph } from "../src/lib/workflows/builder/model";
 import { graphSchema } from "../src/lib/workflows/builder/graph-schema";
@@ -116,5 +116,25 @@ describe("trigger configuration", () => {
   it("the catalog marks every non-webhook trigger as wired and schedule as available", () => {
     for (const [k, v] of Object.entries(TRIGGER_CATALOG)) if (k !== "webhook" && k !== "manual") expect(v.available && v.wired, k).toBe(true);
     expect(TRIGGER_CATALOG.webhook.available).toBe(false);
+  });
+});
+
+describe("fireEvent as the system worker", () => {
+  const fake = (rpcs: string[]) => ({
+    from: () => { const q: Record<string, unknown> = {}; for (const m of ["select", "eq", "is"]) q[m] = () => q;
+      (q as { then: unknown }).then = (res: (v: unknown) => void) => res({ data: [{ id: "t1", workflow_id: "w1", config: {} }], error: null }); return q; },
+    rpc: async (name: string) => { rpcs.push(name); return { data: [{ execution_id: "e1", created: true }], error: null }; },
+  }) as never;
+  it("uses the service-role-only enqueue function, never the per-user one", async () => {
+    const calls: string[] = [];
+    await fireEvent(fake(calls), { kind: "task_overdue", workspaceId: "s", eventId: "k", payload: {}, system: true });
+    await fireEvent(fake(calls), { kind: "task_created", workspaceId: "s", eventId: "k2", payload: {} });
+    expect(calls).toEqual(["system_enqueue_workflow_execution", "enqueue_workflow_execution"]);
+  });
+  it("one failing overdue task does not stop the rest", async () => {
+    let n = 0;
+    const { p } = ports({ overdueTasks: async () => ["a", "b"].map((id) => ({ id, workspace_id: "s", project_id: null, title: "T", priority: "low", due_date: "2026-12-10" })),
+      fireOverdue: async () => { if (n++ === 0) throw new Error("boom"); return ["x2"]; } });
+    expect(await runScheduler(p, d("2026-12-14T00:00:00Z"))).toMatchObject({ failed: 1, overdue: 1, executionIds: ["x2"] });
   });
 });
