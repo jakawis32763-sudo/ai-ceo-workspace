@@ -48,13 +48,20 @@ h2{font-family:var(--display);font-weight:500;font-size:1.05rem;margin:0 0 10px}
 .cat .bar i{background:var(--gold)}
 .num{font-variant-numeric:tabular-nums;text-align:right}
 .list{list-style:none;margin:0;padding:0}
-.list li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.list li{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .list li:first-child{border-top:0}
 .item b{font-weight:500}
 .meta{font-size:.78rem;color:var(--muted)}
 .x{background:transparent;border:0;color:var(--muted);padding:4px 8px;font-size:1.1rem}
 .x:hover{color:var(--danger)}
 .row{display:flex;gap:8px;flex-wrap:wrap}
+.thumb{width:44px;height:44px;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--bg) center/cover no-repeat;cursor:pointer}
+.slipin{grid-column:1/-1}
+.slipin input{padding:7px}
+#view{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#view.on{display:flex}
+#view .box{display:flex;flex-direction:column;gap:10px;align-items:center;max-height:100%}
+#view img{max-width:100%;max-height:78vh;border-radius:8px;background:#fff}
 .empty{color:var(--muted);font-size:.9rem;margin:0}
 @media(max-width:420px){form{grid-template-columns:1fr}.cat{grid-template-columns:76px 1fr auto}}
 </style>
@@ -94,6 +101,7 @@ h2{font-family:var(--display);font-weight:500;font-size:1.05rem;margin:0 0 10px}
       <label for="name" class="full">รายการ<input id="name" type="text" placeholder="เช่น ค่าน้ำมัน, ชุดสังฆทาน" required></label>
       <label for="amt">จำนวนเงิน (บาท)<input id="amt" type="number" inputmode="decimal" min="0" step="any" required></label>
       <label for="who">คนจ่าย<input id="who" type="text" placeholder="ไม่บังคับ"></label>
+      <label for="slip" class="slipin">แนบสลิป (ไม่บังคับ)<input id="slip" type="file" accept="image/*"></label>
       <div class="full row"><button type="submit">บันทึกรายการ</button></div>
     </form>
   </section>
@@ -114,6 +122,7 @@ h2{font-family:var(--display);font-weight:500;font-size:1.05rem;margin:0 0 10px}
     <p class="meta" id="msg" role="status"></p>
   </section>
 </main>
+<div id="view" role="dialog" aria-label="สลิป"><div class="box"><img id="vimg" alt="สลิป"><button type="button" id="vclose">ปิด</button></div></div>
 
 <script>
 const KEY='wat-nakhanimit-expenses';
@@ -121,7 +130,8 @@ const $=id=>document.getElementById(id);
 const fmt=n=>Number(n).toLocaleString('th-TH',{maximumFractionDigits:2});
 let state={items:[],budget:0};
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.items))state=s}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}window.claude?.hot?.snapshot(()=>state)}
+function save(){let ok=true;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){ok=false}window.claude?.hot?.snapshot(()=>state);return ok}
+function shrink(file){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const m=900,k=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.7))};im.src=r.result};r.readAsDataURL(file)})}
 function thDate(d){try{return new Date(d+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})}catch(e){return d}}
 function render(){
   const items=[...state.items].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
@@ -136,14 +146,22 @@ function render(){
   const by={};items.forEach(i=>by[i.cat]=(by[i.cat]||0)+i.amt);
   const keys=Object.keys(by).sort((a,b)=>by[b]-by[a]);
   $('cats').innerHTML=keys.length?keys.map(k=>`<div class="cat"><span>${esc(k)}</span><div class="bar"><i style="width:${by[k]/sum*100}%"></i></div><span class="num">${fmt(by[k])}</span></div>`).join(''):'<p class="empty">เพิ่มรายการแล้วสรุปจะขึ้นที่นี่</p>';
-  $('list').innerHTML=items.map(i=>`<li><div class="item"><b>${esc(i.name)}</b><div class="meta">${thDate(i.date)} · ${esc(i.cat)}${i.who?' · '+esc(i.who):''}</div></div><span class="num">${fmt(i.amt)}</span><button class="x" data-id="${i.id}" aria-label="ลบ ${esc(i.name)}">×</button></li>`).join('');
+  $('list').innerHTML=items.map(i=>`<li><div class="item"><b>${esc(i.name)}</b><div class="meta">${thDate(i.date)} · ${esc(i.cat)}${i.who?' · '+esc(i.who):''}</div></div><span class="num">${fmt(i.amt)}</span>${i.slip?`<button class="thumb" data-view="${i.id}" style="background-image:url(${i.slip})" aria-label="ดูสลิป ${esc(i.name)}"></button>`:'<span></span>'}<button class="x" data-id="${i.id}" aria-label="ลบ ${esc(i.name)}">×</button></li>`).join('');
   $('none').style.display=items.length?'none':'block';
 }
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-$('f').addEventListener('submit',e=>{e.preventDefault();
+$('f').addEventListener('submit',async e=>{e.preventDefault();
   const amt=parseFloat($('amt').value);if(!(amt>=0))return;
-  state.items.push({id:Date.now(),date:$('date').value,cat:$('cat').value,name:$('name').value.trim(),amt,who:$('who').value.trim()});
-  $('name').value='';$('amt').value='';save();render();$('name').focus()});
+  const it={id:Date.now(),date:$('date').value,cat:$('cat').value,name:$('name').value.trim(),amt,who:$('who').value.trim()};
+  const fl=$('slip').files[0];let note='';
+  if(fl){try{it.slip=await shrink(fl)}catch(x){note='อ่านรูปสลิปไม่ได้ บันทึกรายการโดยไม่มีสลิป'}}
+  state.items.push(it);
+  if(!save()&&it.slip){delete it.slip;save();note='พื้นที่เก็บเต็ม บันทึกรายการโดยไม่มีสลิป ลองลบสลิปเก่าก่อน'}
+  $('msg').textContent=note;
+  $('name').value='';$('amt').value='';$('slip').value='';render();$('name').focus()});
+$('list').addEventListener('click',e=>{const v=e.target.closest('[data-view]');if(!v)return;const it=state.items.find(i=>String(i.id)===v.dataset.view);if(it){$('vimg').src=it.slip;$('view').classList.add('on')}});
+$('view').addEventListener('click',e=>{if(e.target.id==='view'||e.target.id==='vclose')$('view').classList.remove('on')});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('view').classList.remove('on')});
 $('list').addEventListener('click',e=>{const id=e.target.dataset?.id;if(!id)return;state.items=state.items.filter(i=>String(i.id)!==id);save();render()});
 $('budget').addEventListener('input',e=>{state.budget=parseFloat(e.target.value)||0;save();
   const sum=state.items.reduce((s,i)=>s+i.amt,0),b=state.budget,bb=$('bbar');
