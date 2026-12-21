@@ -100,7 +100,8 @@ h2{font-family:var(--display);font-weight:500;font-size:1.05rem;margin:0 0 10px}
       <label for="name" class="full">รายการ<input id="name" type="text" placeholder="เช่น ค่าน้ำมัน, ชุดสังฆทาน" required></label>
       <label for="amt">จำนวนเงิน (บาท)<input id="amt" type="number" inputmode="decimal" min="0" step="any" required></label>
       <label for="who">คนจ่าย<input id="who" type="text" placeholder="ไม่บังคับ"></label>
-      <label for="slip" class="slipin">แนบสลิป (ไม่บังคับ)<input id="slip" type="file" accept="image/*"></label>
+      <label for="slip" class="slipin">แนบสลิป (ไม่บังคับ) เลือกแล้วระบบกรอกข้อมูลให้<input id="slip" type="file" accept="image/*"></label>
+      <p class="meta full" id="ocr" role="status"></p>
       <div class="full row"><button type="submit">บันทึกรายการ</button></div>
     </form>
   </section>
@@ -130,6 +131,7 @@ const fmt=n=>Number(n).toLocaleString('th-TH',{maximumFractionDigits:2});
 let state={items:[],budget:0};
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.items))state=s}catch(e){}}
 function save(){let ok=true;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){ok=false}window.claude?.hot?.snapshot(()=>state);return ok}
+function shrinkBlob(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onerror=rej;im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),'image/jpeg',.85)};im.src=u})}
 function shrink(file){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const m=900,k=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.7))};im.src=r.result};r.readAsDataURL(file)})}
 function thDate(d){try{return new Date(d+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})}catch(e){return d}}
 function render(){
@@ -174,6 +176,23 @@ $('copy').addEventListener('click',async()=>{
   const sum=state.items.reduce((s,i)=>s+i.amt,0);
   const t='ค่าใช้จ่ายงานวัดป่านาคนิมิตต์\n'+[...state.items].sort((a,b)=>a.date.localeCompare(b.date)).map(i=>`${thDate(i.date)} ${i.name} (${i.cat}) ${fmt(i.amt)}`).join('\n')+'\nรวม '+fmt(sum)+' บาท';
   try{await navigator.clipboard.writeText(t);$('msg').textContent='คัดลอกแล้ว'}catch(e){$('msg').textContent='คัดลอกไม่สำเร็จ ลองกดค้างที่ข้อความแล้วคัดลอกเอง'}});
+let samp=null;
+(async()=>{try{samp=await window.claude?.use?.('sample')}catch(e){}})();
+$('slip').addEventListener('change',async()=>{
+  const fl=$('slip').files[0],o=$('ocr');if(!fl)return;
+  if(!samp){o.textContent='ยังอ่านสลิปให้อัตโนมัติไม่ได้ในหน้านี้ กรอกเองได้เลย';return}
+  o.textContent='กำลังอ่านสลิป...';
+  try{
+    const blob=await shrinkBlob(fl);
+    const r=await samp.json(`นี่คือรูปสลิปโอนเงินธนาคารไทย อ่านแล้วตอบเป็น JSON เท่านั้น รูปแบบ {"date":"YYYY-MM-DD ปีค.ศ. (ถ้าเป็นปี พ.ศ. ให้ลบ 543)","amount":ตัวเลข,"memo":"บันทึกช่วยจำ ถ้าไม่มีให้เป็นข้อความว่าง","payer":"ชื่อผู้โอน","category":"เลือกจาก: การติดตั้ง(ค่าของ), การเดินทาง(ค่าน้ำมัน), ค่าที่พัก, ค่าอาหาร, อื่นๆ ตามบันทึกช่วยจำ"} ถ้าอ่านช่องไหนไม่ได้ให้ใส่ null`,{images:[blob],cache:false});
+    if(!r||typeof r!=='object')throw 0;
+    if(/^\d{4}-\d{2}-\d{2}$/.test(r.date||''))$('date').value=r.date;
+    if(typeof r.amount==='number'&&r.amount>=0)$('amt').value=r.amount;
+    if(r.memo)$('name').value=String(r.memo).slice(0,80);
+    if(r.payer)$('who').value=String(r.payer).slice(0,40);
+    const c=[...$('cat').options].find(x=>x.value===r.category);if(c)$('cat').value=c.value;
+    o.textContent='กรอกให้แล้ว ตรวจความถูกต้องก่อนกดบันทึก';
+  }catch(e){o.textContent='อ่านสลิปไม่สำเร็จ กรอกเองได้เลย'}});
 $('date').value=new Date().toISOString().slice(0,10);
 const SEED={id:1766291400000,date:'2026-12-21',cat:'การติดตั้ง(ค่าของ)',name:'มัดจำเครน',amt:4000,who:'กวิสรา',slip:''};
 const start=d=>{if(d&&Array.isArray(d.items))state=d;else load();
