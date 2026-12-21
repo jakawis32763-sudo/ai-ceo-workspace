@@ -95,7 +95,7 @@ h2{font-family:var(--display);font-weight:500;font-size:1.05rem;margin:0 0 10px}
       <label for="cat">หมวด
         <select id="cat">
           <option>เดินทาง</option><option>อาหาร/เครื่องดื่ม</option><option>ทำบุญ/บริจาค</option>
-          <option>ของถวาย</option><option>ซื้อของที่ระลึก</option><option>ที่พัก</option><option>อื่นๆ</option>
+          <option>ของถวาย</option><option>ซื้อของที่ระลึก</option><option>ติดตั้งงาน/เช่าอุปกรณ์</option><option>ที่พัก</option><option>อื่นๆ</option>
         </select>
       </label>
       <label for="name" class="full">รายการ<input id="name" type="text" placeholder="เช่น ค่าน้ำมัน, ชุดสังฆทาน" required></label>
@@ -162,7 +162,7 @@ $('f').addEventListener('submit',async e=>{e.preventDefault();
 $('list').addEventListener('click',e=>{const v=e.target.closest('[data-view]');if(!v)return;const it=state.items.find(i=>String(i.id)===v.dataset.view);if(it){$('vimg').src=it.slip;$('view').classList.add('on')}});
 $('view').addEventListener('click',e=>{if(e.target.id==='view'||e.target.id==='vclose')$('view').classList.remove('on')});
 addEventListener('keydown',e=>{if(e.key==='Escape')$('view').classList.remove('on')});
-$('list').addEventListener('click',e=>{const id=e.target.dataset?.id;if(!id)return;state.items=state.items.filter(i=>String(i.id)!==id);save();render()});
+$('list').addEventListener('click',e=>{const id=e.target.dataset?.id;if(!id)return;(state.removed=state.removed||[]).push(+id);state.items=state.items.filter(i=>String(i.id)!==id);save();render()});
 $('budget').addEventListener('input',e=>{state.budget=parseFloat(e.target.value)||0;save();
   const sum=state.items.reduce((s,i)=>s+i.amt,0),b=state.budget,bb=$('bbar');
   if(b>0){bb.firstElementChild.style.width=Math.min(100,sum/b*100)+'%';bb.classList.toggle('over',sum>b);$('bnote').textContent=sum>b?'เกินงบ '+fmt(sum-b)+' บาท':'เหลือ '+fmt(b-sum)+' บาท'}
@@ -176,7 +176,9 @@ $('copy').addEventListener('click',async()=>{
   const t='ค่าใช้จ่ายงานวัดป่านาคนิมิตต์\n'+[...state.items].sort((a,b)=>a.date.localeCompare(b.date)).map(i=>`${thDate(i.date)} ${i.name} (${i.cat}) ${fmt(i.amt)}`).join('\n')+'\nรวม '+fmt(sum)+' บาท';
   try{await navigator.clipboard.writeText(t);$('msg').textContent='คัดลอกแล้ว'}catch(e){$('msg').textContent='คัดลอกไม่สำเร็จ ลองกดค้างที่ข้อความแล้วคัดลอกเอง'}});
 $('date').value=new Date().toISOString().slice(0,10);
-const start=d=>{if(d&&Array.isArray(d.items))state=d;else load();render()};
+const SEED={id:1766291400000,date:'2026-12-21',cat:'ติดตั้งงาน/เช่าอุปกรณ์',name:'มัดจำเครน',amt:4000,who:'กวิสรา',slip:''};
+const start=d=>{if(d&&Array.isArray(d.items))state=d;else load();
+  if(!state.items.some(i=>i.id===SEED.id)&&!(state.removed||[]).includes(SEED.id))state.items.push(SEED);save();render()};
 window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d&&d.items?d:null)):start(null);
 </script>
 </body>
