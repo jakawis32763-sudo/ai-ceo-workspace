@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ค่าใช้จ่ายงานวัดป่านาคนิมิตต์</title>
+<meta name="claude:search" content="ตารางบันทึกค่าใช้จ่ายสำหรับไปร่วมงานวัด กรอกวันที่ หมวด รายการ และจำนวนเงิน แล้วดูยอดรวมแยกตามหมวดและเทียบกับงบที่ตั้งไว้ หน้าสะอาด โทนเขียวเข้มกับทองจีวร ใช้งานบนมือถือได้ คล้ายสมุดบัญชีรายจ่ายส่วนตัว">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Mitr:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: หัวสรุปยอด > ช่องกรอกแถวเดียว > ยอดแยกหมวด > รายการ */
+  --bg:#f4f6f3; --card:#ffffff; --ink:#1d2a22; --muted:#66756b;
+  --accent:#1f5b3e; --gold:#c8921b; --line:#dce3dd; --danger:#b3392f;
+  --display:'Mitr',system-ui,sans-serif; --body:'Anuphan',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121a15; --card:#1a2520; --ink:#e8efe9; --muted:#93a398; --accent:#6fc79a; --gold:#e3b04b; --line:#2c3a32; --danger:#ef7d72; color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a15; --card:#1a2520; --ink:#e8efe9; --muted:#93a398; --accent:#6fc79a; --gold:#e3b04b; --line:#2c3a32; --danger:#ef7d72; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.5;padding:20px 16px 48px}
+main{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-weight:500;font-size:1.5rem;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:2px 0 0;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.total{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.big{font-family:var(--display);font-size:2.4rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.big small{font-size:1rem;color:var(--muted);margin-left:4px}
+.lbl{font-size:.8rem;color:var(--muted)}
+.budget{display:flex;flex-direction:column;gap:6px;min-width:180px}
+.budget input{width:140px}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0}
+.bar.over i{background:var(--danger)}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+form .full{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted)}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--accent);padding:10px 14px;background:var(--accent);color:#fff;font-weight:500}
+button.ghost{background:transparent;color:var(--accent)}
+h2{font-family:var(--display);font-weight:500;font-size:1.05rem;margin:0 0 10px}
+.cats{display:flex;flex-direction:column;gap:10px}
+.cat{display:grid;grid-template-columns:90px 1fr auto;gap:10px;align-items:center;font-size:.9rem}
+.cat .bar{height:6px}
+.cat .bar i{background:var(--gold)}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.item b{font-weight:500}
+.meta{font-size:.78rem;color:var(--muted)}
+.x{background:transparent;border:0;color:var(--muted);padding:4px 8px;font-size:1.1rem}
+.x:hover{color:var(--danger)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.empty{color:var(--muted);font-size:.9rem;margin:0}
+@media(max-width:420px){form{grid-template-columns:1fr}.cat{grid-template-columns:76px 1fr auto}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>ค่าใช้จ่ายไปงานวัดป่านาคนิมิตต์</h1>
+    <p class="sub">จดทุกรายการตั้งแต่ค่าเดินทางถึงค่าทำบุญ แล้วดูยอดรวมได้ทันที</p>
+  </header>
+
+  <section class="card total" aria-label="ยอดรวม">
+    <div>
+      <div class="lbl">ใช้ไปทั้งหมด</div>
+      <div class="big"><span id="sum">0</span><small>บาท</small></div>
+      <div class="lbl" id="count">ยังไม่มีรายการ</div>
+    </div>
+    <div class="budget">
+      <label for="budget">งบที่ตั้งไว้ (บาท)
+        <input id="budget" type="number" inputmode="numeric" min="0" placeholder="เช่น 3000">
+      </label>
+      <div class="bar" id="bbar"><i></i></div>
+      <div class="lbl" id="bnote">ยังไม่ได้ตั้งงบ</div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="เพิ่มรายการ">
+    <h2>เพิ่มรายการ</h2>
+    <form id="f">
+      <label for="date">วันที่<input id="date" type="date" required></label>
+      <label for="cat">หมวด
+        <select id="cat">
+          <option>เดินทาง</option><option>อาหาร/เครื่องดื่ม</option><option>ทำบุญ/บริจาค</option>
+          <option>ของถวาย</option><option>ซื้อของที่ระลึก</option><option>ที่พัก</option><option>อื่นๆ</option>
+        </select>
+      </label>
+      <label for="name" class="full">รายการ<input id="name" type="text" placeholder="เช่น ค่าน้ำมัน, ชุดสังฆทาน" required></label>
+      <label for="amt">จำนวนเงิน (บาท)<input id="amt" type="number" inputmode="decimal" min="0" step="any" required></label>
+      <label for="who">คนจ่าย<input id="who" type="text" placeholder="ไม่บังคับ"></label>
+      <div class="full row"><button type="submit">บันทึกรายการ</button></div>
+    </form>
+  </section>
+
+  <section class="card" aria-label="แยกตามหมวด">
+    <h2>แยกตามหมวด</h2>
+    <div class="cats" id="cats"><p class="empty">เพิ่มรายการแล้วสรุปจะขึ้นที่นี่</p></div>
+  </section>
+
+  <section class="card" aria-label="รายการทั้งหมด">
+    <h2>รายการทั้งหมด</h2>
+    <ul class="list" id="list"></ul>
+    <p class="empty" id="none">ยังไม่มีรายการ</p>
+    <div class="row" style="margin-top:12px">
+      <button class="ghost" id="copy" type="button">คัดลอกสรุป</button>
+      <button class="ghost" id="clear" type="button">ล้างทั้งหมด</button>
+    </div>
+    <p class="meta" id="msg" role="status"></p>
+  </section>
+</main>
+
+<script>
+const KEY='wat-nakhanimit-expenses';
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString('th-TH',{maximumFractionDigits:2});
+let state={items:[],budget:0};
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.items))state=s}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}window.claude?.hot?.snapshot(()=>state)}
+function thDate(d){try{return new Date(d+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})}catch(e){return d}}
+function render(){
+  const items=[...state.items].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  const sum=items.reduce((s,i)=>s+i.amt,0);
+  $('sum').textContent=fmt(sum);
+  $('count').textContent=items.length?items.length+' รายการ':'ยังไม่มีรายการ';
+  const b=state.budget||0, bb=$('bbar');
+  $('budget').value=b||'';
+  if(b>0){const p=Math.min(100,sum/b*100);bb.firstElementChild.style.width=p+'%';bb.classList.toggle('over',sum>b);
+    $('bnote').textContent=sum>b?'เกินงบ '+fmt(sum-b)+' บาท':'เหลือ '+fmt(b-sum)+' บาท ('+Math.round(p)+'%)'}
+  else{bb.firstElementChild.style.width='0';bb.classList.remove('over');$('bnote').textContent='ยังไม่ได้ตั้งงบ'}
+  const by={};items.forEach(i=>by[i.cat]=(by[i.cat]||0)+i.amt);
+  const keys=Object.keys(by).sort((a,b)=>by[b]-by[a]);
+  $('cats').innerHTML=keys.length?keys.map(k=>`<div class="cat"><span>${esc(k)}</span><div class="bar"><i style="width:${by[k]/sum*100}%"></i></div><span class="num">${fmt(by[k])}</span></div>`).join(''):'<p class="empty">เพิ่มรายการแล้วสรุปจะขึ้นที่นี่</p>';
+  $('list').innerHTML=items.map(i=>`<li><div class="item"><b>${esc(i.name)}</b><div class="meta">${thDate(i.date)} · ${esc(i.cat)}${i.who?' · '+esc(i.who):''}</div></div><span class="num">${fmt(i.amt)}</span><button class="x" data-id="${i.id}" aria-label="ลบ ${esc(i.name)}">×</button></li>`).join('');
+  $('none').style.display=items.length?'none':'block';
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+$('f').addEventListener('submit',e=>{e.preventDefault();
+  const amt=parseFloat($('amt').value);if(!(amt>=0))return;
+  state.items.push({id:Date.now(),date:$('date').value,cat:$('cat').value,name:$('name').value.trim(),amt,who:$('who').value.trim()});
+  $('name').value='';$('amt').value='';save();render();$('name').focus()});
+$('list').addEventListener('click',e=>{const id=e.target.dataset?.id;if(!id)return;state.items=state.items.filter(i=>String(i.id)!==id);save();render()});
+$('budget').addEventListener('input',e=>{state.budget=parseFloat(e.target.value)||0;save();
+  const sum=state.items.reduce((s,i)=>s+i.amt,0),b=state.budget,bb=$('bbar');
+  if(b>0){bb.firstElementChild.style.width=Math.min(100,sum/b*100)+'%';bb.classList.toggle('over',sum>b);$('bnote').textContent=sum>b?'เกินงบ '+fmt(sum-b)+' บาท':'เหลือ '+fmt(b-sum)+' บาท'}
+  else{bb.firstElementChild.style.width='0';$('bnote').textContent='ยังไม่ได้ตั้งงบ'}});
+let armed=false;
+$('clear').addEventListener('click',()=>{const m=$('msg');
+  if(!armed){armed=true;m.textContent='กดล้างทั้งหมดอีกครั้งเพื่อยืนยัน';setTimeout(()=>{armed=false;m.textContent=''},4000);return}
+  armed=false;state.items=[];save();render();m.textContent='ล้างรายการแล้ว'});
+$('copy').addEventListener('click',async()=>{
+  const sum=state.items.reduce((s,i)=>s+i.amt,0);
+  const t='ค่าใช้จ่ายงานวัดป่านาคนิมิตต์\n'+[...state.items].sort((a,b)=>a.date.localeCompare(b.date)).map(i=>`${thDate(i.date)} ${i.name} (${i.cat}) ${fmt(i.amt)}`).join('\n')+'\nรวม '+fmt(sum)+' บาท';
+  try{await navigator.clipboard.writeText(t);$('msg').textContent='คัดลอกแล้ว'}catch(e){$('msg').textContent='คัดลอกไม่สำเร็จ ลองกดค้างที่ข้อความแล้วคัดลอกเอง'}});
+$('date').value=new Date().toISOString().slice(0,10);
+const start=d=>{if(d&&Array.isArray(d.items))state=d;else load();render()};
+window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d&&d.items?d:null)):start(null);
+</script>
+</body>
+</html>
