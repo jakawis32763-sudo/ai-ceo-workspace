@@ -94,8 +94,7 @@ h2{font-family:var(--display);font-weight:500;font-size:1.05rem;margin:0 0 10px}
       <label for="date">วันที่<input id="date" type="date" required></label>
       <label for="cat">หมวด
         <select id="cat">
-          <option>เดินทาง</option><option>อาหาร/เครื่องดื่ม</option><option>ทำบุญ/บริจาค</option>
-          <option>ของถวาย</option><option>ซื้อของที่ระลึก</option><option>ติดตั้งงาน/เช่าอุปกรณ์</option><option>ที่พัก</option><option>อื่นๆ</option>
+          <option>การติดตั้ง(ค่าของ)</option><option>การเดินทาง(ค่าน้ำมัน)</option><option>ค่าที่พัก</option><option>ค่าอาหาร</option><option>อื่นๆ</option>
         </select>
       </label>
       <label for="name" class="full">รายการ<input id="name" type="text" placeholder="เช่น ค่าน้ำมัน, ชุดสังฆทาน" required></label>
@@ -176,8 +175,10 @@ $('copy').addEventListener('click',async()=>{
   const t='ค่าใช้จ่ายงานวัดป่านาคนิมิตต์\n'+[...state.items].sort((a,b)=>a.date.localeCompare(b.date)).map(i=>`${thDate(i.date)} ${i.name} (${i.cat}) ${fmt(i.amt)}`).join('\n')+'\nรวม '+fmt(sum)+' บาท';
   try{await navigator.clipboard.writeText(t);$('msg').textContent='คัดลอกแล้ว'}catch(e){$('msg').textContent='คัดลอกไม่สำเร็จ ลองกดค้างที่ข้อความแล้วคัดลอกเอง'}});
 $('date').value=new Date().toISOString().slice(0,10);
-const SEED={id:1766291400000,date:'2026-12-21',cat:'ติดตั้งงาน/เช่าอุปกรณ์',name:'มัดจำเครน',amt:4000,who:'กวิสรา',slip:''};
+const SEED={id:1766291400000,date:'2026-12-21',cat:'การติดตั้ง(ค่าของ)',name:'มัดจำเครน',amt:4000,who:'กวิสรา',slip:''};
 const start=d=>{if(d&&Array.isArray(d.items))state=d;else load();
+  const MAP={'ติดตั้งงาน/เช่าอุปกรณ์':'การติดตั้ง(ค่าของ)','เดินทาง':'การเดินทาง(ค่าน้ำมัน)','ที่พัก':'ค่าที่พัก','อาหาร/เครื่องดื่ม':'ค่าอาหาร','ทำบุญ/บริจาค':'อื่นๆ','ของถวาย':'อื่นๆ','ซื้อของที่ระลึก':'อื่นๆ'};
+  state.items.forEach(i=>{if(MAP[i.cat])i.cat=MAP[i.cat]});
   if(!state.items.some(i=>i.id===SEED.id)&&!(state.removed||[]).includes(SEED.id))state.items.push(SEED);save();render()};
 window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d&&d.items?d:null)):start(null);
 </script>
