@@ -40,6 +40,17 @@ summary b{font-weight:500}
 .d{margin:0 0 10px;font-size:.88rem;color:var(--muted)}
 .d td{padding:5px 0;border-top:0}
 .d td:first-child{width:70px}
+.slips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.slips figure{margin:0;display:flex;flex-direction:column;gap:6px}
+.slips button{padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);cursor:pointer}
+.slips button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.slips img{display:block;width:100%;height:210px;object-fit:cover;object-position:top}
+.slips figcaption{font-size:.82rem;color:var(--muted)}
+#view{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#view.on{display:flex}
+#view .box{display:flex;flex-direction:column;gap:10px;align-items:center;max-height:100%}
+#view img{max-width:100%;max-height:80vh;border-radius:8px;background:#fff}
+#view button{font:inherit;padding:8px 18px;border-radius:8px;border:0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -50,19 +61,19 @@ summary b{font-weight:500}
   </header>
   <section class="card">
     <div class="lbl">ค่าใช้จ่ายทั้งหมด (ประมาณ)</div>
-    <div class="big">83,000<small>บาท</small></div>
-    <div class="lbl">ยอดตามรายการจริง 83,101 บาท ปัดเป็นจำนวนเต็ม</div>
+    <div class="big">84,400<small>บาท</small></div>
+    <div class="lbl">ยอดตามรายการจริง 84,401 บาท ปัดเป็นจำนวนเต็ม</div>
     <div class="lbl">หมายเหตุ: ยอดนี้เป็นการประมาณการ</div>
   </section>
   <section class="card">
     <h2>แยกตามหมวด</h2>
     <table>
-<tr><td>ค่าแรงคนงาน<div class="lbl">หมายเหตุ: ค่าแรงเหมา คนงานทั้งหมด 5 คน</div></td><td class="n">42,000</td><td class="n p">50.5%</td></tr>
-<tr><td>การเดินทาง(ค่าน้ำมัน)</td><td class="n">18,995</td><td class="n p">22.9%</td></tr>
-<tr><td>ค่าอาหาร</td><td class="n">8,406</td><td class="n p">10.1%</td></tr>
-<tr><td>ค่าที่พัก</td><td class="n">7,700</td><td class="n p">9.3%</td></tr>
-<tr><td>การติดตั้ง(ค่าของ)</td><td class="n">6,000</td><td class="n p">7.2%</td></tr>
-      <tfoot><tr><td>รวมตามรายการจริง</td><td class="n">83,101</td><td class="n p">100%</td></tr><tr><td>ยอดปัดเป็นจำนวนเต็ม</td><td class="n">83,000</td><td class="n p"></td></tr></tfoot>
+<tr><td>ค่าแรงคนงาน<div class="lbl">หมายเหตุ: ค่าแรงเหมา คนงานทั้งหมด 5 คน</div></td><td class="n">42,000</td><td class="n p">49.8%</td></tr>
+<tr><td>การเดินทาง(ค่าน้ำมัน)</td><td class="n">18,995</td><td class="n p">22.5%</td></tr>
+<tr><td>ค่าอาหาร</td><td class="n">8,406</td><td class="n p">10.0%</td></tr>
+<tr><td>ค่าที่พัก</td><td class="n">9,000</td><td class="n p">10.7%</td></tr>
+<tr><td>การติดตั้ง(ค่าของ)</td><td class="n">6,000</td><td class="n p">7.1%</td></tr>
+      <tfoot><tr><td>รวมตามรายการจริง</td><td class="n">84,401</td><td class="n p">100%</td></tr><tr><td>ยอดปัดเป็นจำนวนเต็ม</td><td class="n">84,400</td><td class="n p"></td></tr></tfoot>
     </table>
   </section>
   <section class="card">
@@ -70,7 +81,7 @@ summary b{font-weight:500}
 <details><summary><span>ค่าแรงคนงาน (5 คน)</span><b>42,000 บาท</b></summary><table class="d"><tr><td>26 ธ.ค.</td><td>อาฝุ่น</td><td class="n">10,000</td></tr><tr><td>26 ธ.ค.</td><td>พี่หำ</td><td class="n">5,000</td></tr><tr><td>26 ธ.ค.</td><td>ลุงนิล</td><td class="n">5,000</td></tr><tr><td>26 ธ.ค.</td><td>พี่เอ็ม</td><td class="n">7,000</td></tr><tr><td>26 ธ.ค.</td><td>พ่อ</td><td class="n">15,000</td></tr></table></details>
 <details><summary><span>การเดินทาง(ค่าน้ำมัน)</span><b>18,995 บาท</b></summary><table class="d"><tr><td>18 ธ.ค.</td><td>ขาไป</td><td class="n">1,000</td></tr><tr><td>18 ธ.ค.</td><td>ขาไป</td><td class="n">995</td></tr><tr><td>18 ธ.ค.</td><td>ขาไปรถกระบะ</td><td class="n">5,000</td></tr><tr><td>18 ธ.ค.</td><td>ค่าน้ำมัน ขามา</td><td class="n">2,000</td></tr><tr><td>24 ธ.ค.</td><td>ค่าน้ำมัน</td><td class="n">2,000</td></tr><tr><td>24 ธ.ค.</td><td>น้ำมัน</td><td class="n">1,000</td></tr><tr><td>24 ธ.ค.</td><td>น้ำมันขากลับ</td><td class="n">2,000</td></tr><tr><td>24 ธ.ค.</td><td>ขากลับรถกระบะ</td><td class="n">5,000</td></tr></table></details>
 <details><summary><span>ค่าอาหาร</span><b>8,406 บาท</b></summary><table class="d"><tr><td>18 ธ.ค.</td><td>ข้าว</td><td class="n">630</td></tr><tr><td>18 ธ.ค.</td><td>กาแฟ</td><td class="n">325</td></tr><tr><td>18 ธ.ค.</td><td>ค่าอาหาร</td><td class="n">60</td></tr><tr><td>19 ธ.ค.</td><td>ข้าวตอนเย็น</td><td class="n">545</td></tr><tr><td>19 ธ.ค.</td><td>ข้าว</td><td class="n">550</td></tr><tr><td>19 ธ.ค.</td><td>ก๊วยเตี๋ยว</td><td class="n">200</td></tr><tr><td>20 ธ.ค.</td><td>ข้าวกลางวัน</td><td class="n">770</td></tr><tr><td>21 ธ.ค.</td><td>ค่าข้าว</td><td class="n">230</td></tr><tr><td>21 ธ.ค.</td><td>ส้มตำลูกไม้</td><td class="n">200</td></tr><tr><td>21 ธ.ค.</td><td>ค่ากับข้าวแม่ และคนงาน</td><td class="n">1,000</td></tr><tr><td>22 ธ.ค.</td><td>ขนม</td><td class="n">1,000</td></tr><tr><td>22 ธ.ค.</td><td>ข้าว</td><td class="n">550</td></tr><tr><td>23 ธ.ค.</td><td>ข้าว</td><td class="n">200</td></tr><tr><td>24 ธ.ค.</td><td>กาแฟ</td><td class="n">215</td></tr><tr><td>24 ธ.ค.</td><td>ข้าว</td><td class="n">643</td></tr><tr><td>24 ธ.ค.</td><td>ขนม</td><td class="n">229</td></tr><tr><td>24 ธ.ค.</td><td>ขนม</td><td class="n">399</td></tr><tr><td>24 ธ.ค.</td><td>ก๊วยเตี๋ยว</td><td class="n">535</td></tr><tr><td>24 ธ.ค.</td><td>ขนม</td><td class="n">125</td></tr></table></details>
-<details><summary><span>ค่าที่พัก</span><b>7,700 บาท</b></summary><table class="d"><tr><td>18 ธ.ค.</td><td>คืนที่ 1</td><td class="n">1,700</td></tr><tr><td>19 ธ.ค.</td><td>คืนที่ 2</td><td class="n">1,700</td></tr><tr><td>20 ธ.ค.</td><td>คืนที่ 3</td><td class="n">1,700</td></tr><tr><td>21 ธ.ค.</td><td>คืนที่ 4</td><td class="n">1,300</td></tr><tr><td>22 ธ.ค.</td><td>คืนที่ 5</td><td class="n">1,300</td></tr></table></details>
+<details><summary><span>ค่าที่พัก</span><b>9,000 บาท</b></summary><table class="d"><tr><td>18 ธ.ค.</td><td>คืนที่ 1</td><td class="n">1,700</td></tr><tr><td>19 ธ.ค.</td><td>คืนที่ 2</td><td class="n">1,700</td></tr><tr><td>20 ธ.ค.</td><td>คืนที่ 3</td><td class="n">1,700</td></tr><tr><td>21 ธ.ค.</td><td>คืนที่ 4</td><td class="n">1,300</td></tr><tr><td>22 ธ.ค.</td><td>คืนที่ 5</td><td class="n">1,300</td></tr><tr><td>23 ธ.ค.</td><td>คืนที่ 6</td><td class="n">1,300</td></tr></table></details>
 <details><summary><span>การติดตั้ง(ค่าของ)</span><b>6,000 บาท</b></summary><table class="d"><tr><td>21 ธ.ค.</td><td>มัดจำเครน</td><td class="n">4,000</td></tr><tr><td>22 ธ.ค.</td><td>เครน</td><td class="n">2,000</td></tr></table></details>
   </section>
 </main>
