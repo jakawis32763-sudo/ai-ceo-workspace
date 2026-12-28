@@ -212,6 +212,7 @@ const start=d=>{if(d&&Array.isArray(d.items))state=d;else load();
     state.mig=2}
   if(state.mig<3){let seen=false;state.items=state.items.filter(i=>{if(i.name.trim()==='ข้าว'&&i.date==='2026-12-22'&&i.amt===550){if(seen)return false;seen=true}return true});state.mig=3}
   if(state.mig<4){[[3,'ค่าแรงเหมา พี่หำ',5000],[4,'ค่าแรงเหมา อาฝุ่น',10000]].forEach(([id,name,amt])=>{if(!state.items.some(i=>i.id===id)&&!(state.removed||[]).includes(id))state.items.push({id,date:'2026-12-26',cat:'ค่าแรงคนงาน',name,amt,who:'รุ่งอรุณ'})});state.mig=4}
+  if(state.mig<5){if(!state.items.some(i=>i.id===5)&&!(state.removed||[]).includes(5))state.items.push({id:5,date:'2026-12-26',cat:'ค่าแรงคนงาน',name:'ค่าแรงเหมา ลุงนิล',amt:5000,who:''});state.mig=5}
   if(!state.items.some(i=>i.id===SEED.id)&&!(state.removed||[]).includes(SEED.id))state.items.push(SEED);save();render()};
 window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d&&d.items?d:null)):start(null);
 </script>
