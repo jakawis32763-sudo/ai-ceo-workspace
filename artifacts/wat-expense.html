@@ -214,6 +214,7 @@ const start=d=>{if(d&&Array.isArray(d.items))state=d;else load();
   if(state.mig<4){[[3,'ค่าแรงเหมา พี่หำ',5000],[4,'ค่าแรงเหมา อาฝุ่น',10000]].forEach(([id,name,amt])=>{if(!state.items.some(i=>i.id===id)&&!(state.removed||[]).includes(id))state.items.push({id,date:'2026-12-26',cat:'ค่าแรงคนงาน',name,amt,who:'รุ่งอรุณ'})});state.mig=4}
   if(state.mig<5){if(!state.items.some(i=>i.id===5)&&!(state.removed||[]).includes(5))state.items.push({id:5,date:'2026-12-26',cat:'ค่าแรงคนงาน',name:'ค่าแรงเหมา ลุงนิล',amt:5000,who:''});state.mig=5}
   if(state.mig<6){if(!state.items.some(i=>i.id===6)&&!(state.removed||[]).includes(6))state.items.push({id:6,date:'2026-12-26',cat:'ค่าแรงคนงาน',name:'ค่าแรงเหมา พี่เอ็ม',amt:7000,who:''});state.mig=6}
+  if(state.mig<7){if(!state.items.some(i=>i.id===7)&&!(state.removed||[]).includes(7))state.items.push({id:7,date:'2026-12-26',cat:'ค่าแรงคนงาน',name:'ค่าแรงเหมา พ่อ',amt:10000,who:''});state.mig=7}
   if(!state.items.some(i=>i.id===SEED.id)&&!(state.removed||[]).includes(SEED.id))state.items.push(SEED);save();render()};
 window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d&&d.items?d:null)):start(null);
 </script>
