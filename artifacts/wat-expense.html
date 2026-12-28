@@ -94,7 +94,7 @@ h2{font-family:var(--display);font-weight:500;font-size:1.05rem;margin:0 0 10px}
       <label for="date">วันที่<input id="date" type="date" required></label>
       <label for="cat">หมวด
         <select id="cat">
-          <option>การติดตั้ง(ค่าของ)</option><option>การเดินทาง(ค่าน้ำมัน)</option><option>ค่าที่พัก</option><option>ค่าอาหาร</option><option>อื่นๆ</option>
+          <option>การติดตั้ง(ค่าของ)</option><option>การเดินทาง(ค่าน้ำมัน)</option><option>ค่าที่พัก</option><option>ค่าอาหาร</option><option>ให้ครอบครัว</option><option>ของลูกไม้</option><option>อื่นๆ</option>
         </select>
       </label>
       <label for="name" class="full">รายการ<input id="name" type="text" placeholder="เช่น ค่าน้ำมัน, ชุดสังฆทาน" required></label>
@@ -113,6 +113,7 @@ h2{font-family:var(--display);font-weight:500;font-size:1.05rem;margin:0 0 10px}
 
   <section class="card" aria-label="รายการทั้งหมด">
     <h2>รายการทั้งหมด</h2>
+    <div id="dups"></div>
     <ul class="list" id="list"></ul>
     <p class="empty" id="none">ยังไม่มีรายการ</p>
     <div class="row" style="margin-top:12px">
@@ -149,6 +150,9 @@ function render(){
   $('cats').innerHTML=keys.length?keys.map(k=>`<div class="cat"><span>${esc(k)}</span><div class="bar"><i style="width:${by[k]/sum*100}%"></i></div><span class="num">${fmt(by[k])}</span></div>`).join(''):'<p class="empty">เพิ่มรายการแล้วสรุปจะขึ้นที่นี่</p>';
   $('list').innerHTML=items.map(i=>`<li><div class="item"><b>${esc(i.name)}</b><div class="meta">${thDate(i.date)} · ${esc(i.cat)}${i.who?' · '+esc(i.who):''}</div></div><span class="num">${fmt(i.amt)}</span>${i.slip?`<button class="thumb" data-view="${i.id}" style="background-image:url(${i.slip})" aria-label="ดูสลิป ${esc(i.name)}"></button>`:'<span></span>'}<button class="x" data-id="${i.id}" aria-label="ลบ ${esc(i.name)}">×</button></li>`).join('');
   $('none').style.display=items.length?'none':'block';
+  const g={};state.items.forEach(i=>{const k=i.date+'|'+i.name+'|'+i.amt;(g[k]=g[k]||[]).push(i)});
+  const d=Object.values(g).filter(x=>x.length>1);
+  $('dups').innerHTML=d.length?`<div class="meta" style="border:1px solid var(--gold);border-radius:8px;padding:10px;margin-bottom:8px">พบรายการซ้ำ (วันที่ ชื่อ และยอดเท่ากัน) ${d.map(x=>`<div style="display:flex;gap:8px;align-items:center;margin-top:6px;color:var(--ink)"><span style="flex:1">${esc(x[0].name)} ${fmt(x[0].amt)} ×${x.length}</span><button class="ghost" data-dedupe="${x[0].id}" type="button">ลบที่ซ้ำ</button></div>`).join('')}</div>`:'';
 }
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 $('f').addEventListener('submit',async e=>{e.preventDefault();
@@ -160,6 +164,8 @@ $('f').addEventListener('submit',async e=>{e.preventDefault();
   if(!save()&&it.slip){delete it.slip;save();note='พื้นที่เก็บเต็ม บันทึกรายการโดยไม่มีสลิป ลองลบสลิปเก่าก่อน'}
   $('msg').textContent=note;
   $('name').value='';$('amt').value='';$('slip').value='';render();$('name').focus()});
+$('dups').addEventListener('click',e=>{const id=e.target.dataset?.dedupe;if(!id)return;const f=state.items.find(i=>String(i.id)===id);if(!f)return;
+  let kept=false;state.items=state.items.filter(i=>{if(i.date===f.date&&i.name===f.name&&i.amt===f.amt){if(kept){(state.removed=state.removed||[]).push(i.id);return false}kept=true}return true});save();render()});
 $('list').addEventListener('click',e=>{const v=e.target.closest('[data-view]');if(!v)return;const it=state.items.find(i=>String(i.id)===v.dataset.view);if(it){$('vimg').src=it.slip;$('view').classList.add('on')}});
 $('view').addEventListener('click',e=>{if(e.target.id==='view'||e.target.id==='vclose')$('view').classList.remove('on')});
 addEventListener('keydown',e=>{if(e.key==='Escape')$('view').classList.remove('on')});
@@ -198,6 +204,12 @@ const SEED={id:1766291400000,date:'2026-12-21',cat:'การติดตั้�
 const start=d=>{if(d&&Array.isArray(d.items))state=d;else load();
   const MAP={'ติดตั้งงาน/เช่าอุปกรณ์':'การติดตั้ง(ค่าของ)','เดินทาง':'การเดินทาง(ค่าน้ำมัน)','ที่พัก':'ค่าที่พัก','อาหาร/เครื่องดื่ม':'ค่าอาหาร','ทำบุญ/บริจาค':'อื่นๆ','ของถวาย':'อื่นๆ','ซื้อของที่ระลึก':'อื่นๆ'};
   state.items.forEach(i=>{if(MAP[i.cat])i.cat=MAP[i.cat]});
+  if((state.mig||0)<2){
+    const fam=/^(แม่|ลุงนิล|ตาอ้วน|ค่าช่วยงานแม่)$/,kid=/^(รองเท้าลูกไม้|ค่าของลูกไม้|แพมเพิส นม)$/;
+    state.items.forEach(i=>{if(fam.test(i.name.trim()))i.cat='ให้ครอบครัว';else if(kid.test(i.name.trim()))i.cat='ของลูกไม้'});
+    let seen=false;state.items=state.items.filter(i=>{if(i.name.trim()==='รองเท้าลูกไม้'&&i.date==='2026-12-22'&&i.amt===1500){if(seen)return false;seen=true}return true});
+    if(!state.items.some(i=>i.id===2)&&!(state.removed||[]).includes(2))state.items.push({id:2,date:'2026-12-18',cat:'การเดินทาง(ค่าน้ำมัน)',name:'ขาไปรถกระบะ',amt:5000,who:''});
+    state.mig=2}
   if(!state.items.some(i=>i.id===SEED.id)&&!(state.removed||[]).includes(SEED.id))state.items.push(SEED);save();render()};
 window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d&&d.items?d:null)):start(null);
 </script>
